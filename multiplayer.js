@@ -14,6 +14,7 @@ function showError(id,e){status(id,e?.message?.replace("Firebase: ","") || Strin
 function requireAuth(){if(!user)throw new Error("Masuk ke akun terlebih dahulu.");if(!db)throw new Error("Firebase belum dikonfigurasi. Isi firebase-config.js.");}
 function openLobby(){$("multiScreen").style.display="grid"}
 $("openMultiBtn").addEventListener("click",openLobby);
+$("openMultiTopBtn").addEventListener("click",openLobby);
 $("closeMultiBtn").addEventListener("click",()=>{$("multiScreen").style.display="none"});
 if(!validConfig){
  status("authStatus","Firebase belum diatur. Multiplayer menunggu konfigurasi proyek.");
