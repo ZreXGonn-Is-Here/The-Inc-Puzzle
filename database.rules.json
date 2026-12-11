@@ -3,8 +3,12 @@
     "rooms": {
       "$roomId": {
         ".read": "auth != null",
-        ".write": "auth != null && (!data.exists() || (newData.child('players').child(auth.uid).exists() && newData.child('players').numChildren() <= 8))",
+        ".write": "auth != null && (!data.exists() || (data.child('host').val() === auth.uid && !newData.exists()))",
+        "host": {
+          ".write": "auth != null && data.val() === auth.uid && newData.isString() && root.child('rooms').child($roomId).child('players').child(newData.val()).exists()"
+        },
         "players": {
+          ".write": "auth != null && newData.numChildren() <= 8 && (newData.child(auth.uid).exists() || data.child(auth.uid).exists())",
           ".validate": "newData.hasChildren() && newData.numChildren() <= 8",
           "$uid": {
             ".validate": "newData.child('uid').val() === $uid && newData.child('name').isString()"
