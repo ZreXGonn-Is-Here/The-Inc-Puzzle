@@ -96,14 +96,21 @@ const B=[
 ['HUTAN BERKABUT','#263b32','#9dc9a0'],['DESA TERLANTAR','#403a32','#d0a978'],['DANAU MATI','#243c43','#83c7c4'],['PEMAKAMAN TUA','#343442','#b6a8d7'],['HUTAN MERAH','#482c31','#e29b83'],['TAMBANG BAWAH TANAH','#393832','#d4bd83'],['RERUNTUHAN KUNO','#3b3b32','#d2c28a'],['RAWA HITAM','#263a35','#9bc5a2'],['PEGUNUNGAN BEKU','#293c4b','#9fd8e8'],['DIMENSI TERLARANG','#30283e','#c2a0ed']
 ];
 const duration={Mudah:1200,Normal:900,Sulit:600,Insane:420,Hell:300};
-let state='menu',diff='Normal',time=900,order=[],idx=0,biome=0,player,camera={x:0,y:0},walls=[],decor=[],items=[],switches=[],ghost,exit,sequence=[],seqAt=0,move={},keys={},last=0,scareCd=0,scareTimer=0,toastT=0,sound=true,audio=null,particles=[];
+let state='menu',diff='Normal',time=900,order=[],idx=0,biome=0,player,camera={x:0,y:0},walls=[],decor=[],items=[],switches=[],guards=[],exit,sequence=[],seqAt=0,move={},keys={},last=0,scareCd=0,scareTimer=0,toastT=0,sound=true,audio=null,particles=[],musicAudio=null,stepAudio=null,screamAudio=null,jumpscareAudio=null,stepsPlaying=false;
 function rand(n){let x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
 function fmt(seconds){seconds=Math.max(0,Math.ceil(seconds));return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')}
 function say(t){$('toast').textContent=t;$('toast').classList.add('show');toastT=2.5}
 function beep(f=330,d=.1){if(!sound)return;try{audio??=new(window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),a=audio.createGain();o.type='sine';o.frequency.value=f;a.gain.setValueAtTime(.04,audio.currentTime);a.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(a);a.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function makeAudio(file,loop=false,volume=.6){const a=new Audio('./assets/audio/'+file);a.loop=loop;a.volume=volume;a.preload='auto';return a}
+function initAudio(){if(musicAudio)return;musicAudio=makeAudio('backsound.mp3',true,.34);stepAudio=makeAudio('langkah-kaki.mp3',true,.48);screamAudio=makeAudio('teriakan-penjaga.mp3',false,.9);jumpscareAudio=makeAudio('jumpscare.mp3',false,.85)}
+function startMusic(){if(!sound)return;initAudio();if(musicAudio.paused)musicAudio.play().catch(()=>{})}
+function syncFootsteps(movingNow){if(!sound||state!=='play'||!movingNow){if(stepAudio&&!stepAudio.paused){stepAudio.pause();stepAudio.currentTime=0}stepsPlaying=false;return}initAudio();if(stepAudio.paused){stepAudio.play().catch(()=>{});stepsPlaying=true}}
+function playCatchAudio(){if(!sound)return;initAudio();for(const a of [screamAudio,jumpscareAudio]){a.pause();a.currentTime=0;a.play().catch(()=>{})}}
+function toggleAudio(){sound=!sound;$('soundBtn').textContent='♫ SUARA: '+(sound?'ON':'OFF');if(!sound){[musicAudio,stepAudio,screamAudio,jumpscareAudio].forEach(a=>{if(a){a.pause();a.currentTime=0}});stepsPlaying=false}else startMusic()}
 function obstacle(x,y,w,h,t){walls.push({x,y,w,h,t})}
 function start(fresh=true,shared=null){
  try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+ startMusic();
  if(fresh){order=Array.isArray(shared)&&shared.length===10?shared.slice():[1,2,3,4,5,6,7,8,9,10];if(!(Array.isArray(shared)&&shared.length===10)){for(let i=9;i>0;i--){let j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}}idx=0;time=duration[diff]}
  else {let s;try{s=JSON.parse(localStorage.getItem('incpuzzle_save')||'null')}catch(e){}if(s?.order?.length===10){order=s.order;idx=s.idx;diff=s.diff;time=s.time}else return start(true)}
  ['menuScreen','pauseScreen','finishScreen'].forEach(id=>$(id).style.display='none');$('hud').style.display='flex';$('objective').style.display='block';$('controls').style.display='flex';state='play';load();$('timeText').textContent=fmt(time);last=performance.now();
@@ -125,12 +132,12 @@ function load(){
  if(biome===7){pos=[[520,1360],[1030,460],[1650,1280],[1940,520]];pos.forEach((p,i)=>switches.push({type:'torch',x:p[0],y:p[1],id:i,on:false}));sequence=[2,0,3,1]}
  if(biome===8){pos=[[620,500],[1210,1400],[1900,620]];pos.forEach((p,i)=>switches.push({type:'crystal',x:p[0],y:p[1],id:i,on:false}));sequence=[1,2,0]}
  if(biome===9){pos=[[560,460],[1130,1380],[1800,470],[1900,1370]];pos.forEach((p,i)=>switches.push({type:'seal',x:p[0],y:p[1],id:i,on:false}))}
- ghost={x:WW*.55,y:WH*.5,speed:biome>6?88:66};camera={x:0,y:WH-H};
+ guards=[{x:720,y:520,speed:112,size:11,kind:'Kecil',dir:'down'},{x:WW*.57,y:WH*.56,speed:78,size:17,kind:'Sedang',dir:'left'},{x:WW-420,y:420,speed:58,size:25,kind:'Besar',dir:'down'}];if(biome>6)guards.forEach(q=>q.speed*=1.18);camera={x:0,y:WH-H};
  $('roomText').textContent=(idx+1)+' / 10';$('diffText').textContent=diff.toUpperCase();$('objective').textContent=pal[0]+' — '+(['Temukan tiga lambang.','Nyalakan generator sesuai urutan.','Bawa batu ke pelat tekanan.','Cari kunci makam.','Aktifkan empat totem.','Temukan tiga tuas tambang.','Bangunkan tiga altar batu.','Nyalakan obor sesuai urutan.','Aktifkan kristal sesuai petunjuk.','Pecahkan empat segel.'][biome]);
  try{localStorage.setItem('incpuzzle_save',JSON.stringify({order,idx,diff,time}))}catch(e){}
 }
 function collision(x,y,r){return walls.some(o=>{let a=clamp(x,o.x,o.x+o.w),b=clamp(y,o.y,o.y+o.h);return Math.hypot(x-a,y-b)<r})}
-function scare(msg){if(scareCd>0)return;scareCd=7;scareTimer=1;$('jumpscare').classList.add('active');beep(55,.6);player.x=150;player.y=WH-180;player.inv=2.4;setTimeout(()=>$('jumpscare').classList.remove('active'),1000);say(msg||'Ia menemukanmu.')}
+function scare(msg){if(scareCd>0)return;scareCd=7;scareTimer=1;$('jumpscare').classList.add('active');playCatchAudio();beep(55,.6);player.x=150;player.y=WH-180;player.inv=2.4;setTimeout(()=>$('jumpscare').classList.remove('active'),1000);say(msg||'Ia menemukanmu.')}
 function check(){let done=false;if(biome===0)done=items.every(x=>x.done);else if([1,4,5,7,8,9].includes(biome))done=switches.length>0&&switches.every(x=>x.on);else if(biome===2)done=switches[0]?.on===true;else if(biome===3)done=items[0]?.done&&switches[0]?.on;else if(biome===6)done=items.every(x=>x.done);if(done&&!exit.open){exit.open=true;say('Segel terbuka! Cari gerbang keluar.');beep(760,.3)}}
 function interact(){
  if(state!=='play')return;
@@ -145,9 +152,10 @@ function update(dt){
  if(state!=='play')return;time-=dt;if(time<=0){finish(false);return}$('timeText').textContent=fmt(time);if(scareCd>0)scareCd-=dt;if(player.inv>0)player.inv-=dt;
  let x=(move.right||keys.KeyD||keys.ArrowRight?1:0)-(move.left||keys.KeyA||keys.ArrowLeft?1:0),y=(move.down||keys.KeyS||keys.ArrowDown?1:0)-(move.up||keys.KeyW||keys.ArrowUp?1:0),m=Math.hypot(x,y)||1;x/=m;y/=m;
  if(x||y)player.dir=Math.abs(x)>Math.abs(y)?(x>0?'right':'left'):(y>0?'down':'up');
+ syncFootsteps(!!(x||y));
  let nx=clamp(player.x+x*player.speed*dt,55,WW-55),ny=clamp(player.y+y*player.speed*dt,55,WH-55);if(!collision(nx,player.y,12))player.x=nx;if(!collision(player.x,ny,12))player.y=ny;
  let stone=items.find(o=>o.type==='stone'&&o.held);if(stone){stone.x=player.x+24;stone.y=player.y+10}
- if(ghost&&player.inv<=0){let d=D(player,ghost),a=Math.atan2(player.y-ghost.y,player.x-ghost.x),sp=ghost.speed*(d<380?1.3:.55),gx=ghost.x+Math.cos(a)*sp*dt,gy=ghost.y+Math.sin(a)*sp*dt;ghost.dir=Math.abs(gx-ghost.x)>Math.abs(gy-ghost.y)?(gx>ghost.x?"right":"left"):(gy>ghost.y?"down":"up");if(!collision(gx,gy,17)){ghost.x=gx;ghost.y=gy}if(d<30)scare('Penjaga menangkapmu.')}
+ if(player.inv<=0){for(const q of guards){let d=D(player,q),a=Math.atan2(player.y-q.y,player.x-q.x),sp=q.speed*(d<430?1.3:.55),gx=q.x+Math.cos(a)*sp*dt,gy=q.y+Math.sin(a)*sp*dt;q.dir=Math.abs(gx-q.x)>Math.abs(gy-q.y)?(gx>q.x?'right':'left'):(gy>q.y?'down':'up');if(!collision(gx,gy,q.size*.8)){q.x=gx;q.y=gy}if(d<q.size+17){scare('Penjaga '+q.kind.toLowerCase()+' menangkapmu.');break}}}
  camera.x=clamp(player.x-W/2,0,WW-W);camera.y=clamp(player.y-H/2,0,WH-H);
  if(exit.open&&D(player,{x:exit.x+36,y:exit.y+45})<55){idx++;if(idx>=10)finish(true);else{load();say('Memasuki biome baru.')}}if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('show')}
 }
@@ -170,7 +178,7 @@ function draw(){
  items.forEach(o=>{if(o.done)return;g.save();g.translate(o.x,o.y);g.shadowBlur=18;g.shadowColor=B[biome][2];if(o.type==='stone'){g.fillStyle='#999b93';g.beginPath();g.arc(0,0,18,0,7);g.fill()}else{g.fillStyle=B[biome][2];g.rotate(performance.now()/1000);g.beginPath();g.moveTo(0,-15);g.lineTo(12,0);g.lineTo(0,15);g.lineTo(-12,0);g.fill()}g.restore();g.fillStyle='#fff';g.font='12px sans-serif';g.fillText('E',o.x-4,o.y-25)});
  switches.forEach(o=>{g.fillStyle='#141a20';g.beginPath();g.arc(o.x,o.y,22,0,7);g.fill();g.fillStyle=o.on?'#d8f3c8':B[biome][2];g.shadowBlur=12;g.shadowColor=B[biome][2];g.beginPath();g.arc(o.x,o.y,9,0,7);g.fill();g.shadowBlur=0;if(!o.on){g.fillStyle='#fff';g.font='12px sans-serif';g.fillText('E',o.x-4,o.y-30)}});
  g.fillStyle=exit.open?B[biome][2]:'#27222d';g.fillRect(exit.x,exit.y,exit.w,exit.h);g.strokeStyle=exit.open?'#f8edc0':'#776477';g.lineWidth=7;g.strokeRect(exit.x,exit.y,exit.w,exit.h);
- if(ghost){g.save();g.translate(ghost.x,ghost.y);g.fillStyle='#d5ded9';g.shadowBlur=24;g.shadowColor='#c3e3dc';g.beginPath();g.ellipse(0,0,17,23,0,0,7);g.fill();g.shadowBlur=0;g.fillStyle='#111820';if(ghost.dir==='up'){g.fillRect(-8,-12,5,5);g.fillRect(3,-12,5,5)}else if(ghost.dir==='down'){g.fillRect(-8,4,5,5);g.fillRect(3,4,5,5)}else if(ghost.dir==='left'){g.fillRect(-12,-5,5,7)}else{g.fillRect(7,-5,5,7)}g.restore()}
+ guards.forEach(q=>{g.save();g.translate(q.x,q.y);let z=q.size/17;g.scale(z,z);g.fillStyle=q.kind==='Kecil'?'#b9d8cf':q.kind==='Sedang'?'#d5ded9':'#aab9b5';g.shadowBlur=24;g.shadowColor='#c3e3dc';g.beginPath();g.ellipse(0,0,17,23,0,0,7);g.fill();g.shadowBlur=0;g.fillStyle='#111820';if(q.dir==='up'){g.fillRect(-8,-12,5,5);g.fillRect(3,-12,5,5)}else if(q.dir==='down'){g.fillRect(-8,4,5,5);g.fillRect(3,4,5,5)}else if(q.dir==='left'){g.fillRect(-12,-5,5,7)}else{g.fillRect(7,-5,5,7)}g.restore()});
  if(player){(window.INCPUZZLE_REMOTE_PLAYERS||[]).forEach(r=>{if(!r.active||r.room!==biome+1)return;g.fillStyle='#8bd7b2';g.fillRect(r.x-11,r.y-11,22,22);g.fillStyle='white';g.font='12px sans-serif';g.fillText(r.name||'Pemain',r.x-20,r.y-19)})}
  g.restore();
  // Gelapkan dunia, buka area senter, lalu gambar karakter paling akhir agar tidak terhapus efek cahaya.
@@ -187,7 +195,7 @@ function resume(){if(state!=='pause')return;state='play';$('pauseScreen').style.
 function loop(now){let dt=Math.min((now-last)/1000||0,.033);last=now;try{if(state==='play')update(dt);draw()}catch(err){console.error('The Inc Puzzle runtime error:',err);state='error';$('objective').textContent='Terjadi kesalahan permainan. Muat ulang halaman untuk mencoba lagi.';$('controls').style.display='none';$('toast').textContent='Game error: '+(err&&err.message?err.message:'kesalahan tidak diketahui');$('toast').classList.add('show')}finally{requestAnimationFrame(loop)}}
 $('difficulty').addEventListener('click',e=>{let b=e.target.closest('[data-diff]');if(!b)return;diff=b.dataset.diff;document.querySelectorAll('.diff').forEach(x=>x.classList.toggle('active',x===b))});
 $('startBtn').onclick=()=>start(true);$('continueBtn').onclick=()=>start(false);$('resumeBtn').onclick=resume;$('restartBtn').onclick=()=>start(true);$('menuBtn').onclick=()=>{state='menu';$('pauseScreen').style.display='none';$('menuScreen').style.display='grid';$('controls').style.display='none';$('hud').style.display='none';$('objective').style.display='none'};$('finishMenuBtn').onclick=()=>{$('finishScreen').style.display='none';$('menuScreen').style.display='grid';state='menu'};$('nextBtn').onclick=()=>start(true);
-$('howBtn').onclick=()=>say('WASD / tombol arah untuk bergerak. Dekati objek lalu tekan E / AKSI. Hindari penjaga.');$('soundBtn').onclick=()=>{sound=!sound;$('soundBtn').textContent='♫ SUARA: '+(sound?'ON':'OFF');beep(400,.1)};$('pauseGameBtn').onclick=pause;$('gameChatBtn').onclick=()=>$('multiScreen').style.display='grid';
+$('howBtn').onclick=()=>say('WASD / tombol arah untuk bergerak. Dekati objek lalu tekan E / AKSI. Hindari penjaga.');$('soundBtn').onclick=toggleAudio;$('pauseGameBtn').onclick=pause;$('gameChatBtn').onclick=()=>$('multiScreen').style.display='grid';
 document.querySelectorAll('[data-hold]').forEach(b=>{let k=b.dataset.hold,down=e=>{e.preventDefault();move[k]=true},up=e=>{e.preventDefault();move[k]=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)});
 document.querySelectorAll('#controls button').forEach(b=>{b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('selectstart',e=>e.preventDefault())});
 document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();interact()}));
