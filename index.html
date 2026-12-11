@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101522">
+<meta name="description" content="MAZE 50 — petualangan teka-teki platformer." />
+<title>MAZE 50 — Pecahkan. Jelajahi. Bertahan.</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+:root{--bg:#101522;--panel:#1b2638;--panel2:#24334a;--ink:#f2f3ee;--muted:#aab6c8;--gold:#f4c86a;--mint:#8bd7b2;--line:#ffffff18}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'DM Sans',sans-serif;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+#app{height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,#26364d 0%,#101522 62%)}
+.topbar{height:64px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(14px,4vw,42px);border-bottom:1px solid var(--line);background:#101522b8;backdrop-filter:blur(16px);z-index:3}
+.brand{display:flex;align-items:center;gap:11px;font-family:'Space Grotesk';font-weight:700;letter-spacing:.06em}.brand-mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(145deg,#f6d27e,#b8793e);display:grid;place-items:center;color:#273044;font-size:19px;box-shadow:0 4px 18px #e5b95a40}
+.top-actions{display:flex;align-items:center;gap:10px}.pill{border:1px solid var(--line);border-radius:99px;padding:8px 13px;color:var(--muted);font-size:12px}
+main{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:16px}
+#gameWrap{position:relative;width:min(100%,1120px);aspect-ratio:16/9;max-height:100%;border:1px solid #ffffff20;border-radius:18px;overflow:hidden;box-shadow:0 28px 80px #0008;background:#18273a}
+canvas{width:100%;height:100%;display:block}
+.hud{position:absolute;inset:0 0 auto 0;display:flex;justify-content:space-between;align-items:flex-start;padding:14px 16px;pointer-events:none;gap:10px}
+.hudgroup{display:flex;gap:8px;flex-wrap:wrap}.hudbox{background:#101827cc;border:1px solid #ffffff20;border-radius:12px;padding:8px 12px;backdrop-filter:blur(8px);min-width:88px}
+.hudbox small{display:block;color:#aab6c8;font-size:9px;text-transform:uppercase;letter-spacing:.12em}.hudbox strong{font-family:'Space Grotesk';font-size:15px}
+#objective{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#101827cc;border:1px solid #ffffff20;border-radius:99px;padding:9px 15px;font-size:12px;color:#e9e8db;white-space:nowrap;max-width:42%;overflow:hidden;text-overflow:ellipsis}
+#toast{position:absolute;left:50%;bottom:20%;transform:translate(-50%,10px);opacity:0;transition:.2s;background:#101827ed;border:1px solid #f4c86a66;border-radius:12px;padding:11px 16px;font-size:13px;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.screen{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(120deg,#0d1422eF,#142239e8);z-index:2;padding:20px}
+.panel{width:min(510px,94%);background:linear-gradient(145deg,#202d42f5,#172235f5);border:1px solid #ffffff22;border-radius:22px;padding:clamp(20px,4vw,36px);box-shadow:0 25px 90px #0008;text-align:center}
+.eyebrow{font-size:10px;letter-spacing:.24em;color:var(--gold);font-weight:800;text-transform:uppercase}
+h1{font:700 clamp(40px,8vw,66px)/.95 'Space Grotesk';margin:14px 0 10px;letter-spacing:-.06em}
+h1 span{color:var(--gold)}.sub{color:var(--muted);font-size:14px;line-height:1.6;margin:0 auto 23px;max-width:370px}
+.difficulty{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:20px 0}
+.diff{padding:11px 3px;border-radius:11px;background:#ffffff0a;border:1px solid var(--line);font-size:11px;font-weight:700;color:var(--muted)}
+.diff.active{background:#f4c86a1c;border-color:#f4c86a;color:var(--gold)}
+.primary{width:100%;padding:15px;border-radius:12px;background:linear-gradient(100deg,#f3cd79,#dba85a);color:#222b39;font-weight:800;font-size:14px;box-shadow:0 8px 25px #e5b95a30}
+.secondary{padding:11px 15px;border:1px solid var(--line);background:#ffffff0a;border-radius:11px;color:var(--muted);font-size:12px}
+.menu-foot{margin-top:18px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+#pauseScreen,#finishScreen{display:none}
+#pauseScreen .panel,#finishScreen .panel{width:min(420px,94%)}
+.controlbar{position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+.pad,.actions{display:flex;gap:8px;pointer-events:auto}
+.ctrl{width:54px;height:50px;border-radius:14px;background:#101827c9;border:1px solid #ffffff30;backdrop-filter:blur(8px);font-size:19px;font-weight:800;box-shadow:0 4px 12px #0004;touch-action:none}
+.ctrl:active{background:#f4c86a;color:#182234}.ctrl.action{width:68px;font-size:11px;color:var(--gold)}
+#desktopHint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font-size:10px;color:#ffffff77;pointer-events:none;white-space:nowrap}
+@media(max-width:650px){.topbar{height:52px}.pill{font-size:10px;padding:7px 9px}main{padding:5px}#gameWrap{width:100%;border-radius:10px;align-self:center}.hud{padding:7px;gap:4px}.hudbox{padding:5px 7px;min-width:62px;border-radius:8px}.hudbox small{font-size:7px}.hudbox strong{font-size:11px}#objective{top:53px;font-size:9px;padding:6px 9px;max-width:65%}.controlbar{bottom:6px;left:6px;right:6px}.ctrl{width:43px;height:42px;border-radius:11px}.ctrl.action{width:52px;font-size:9px}.difficulty{gap:4px}.diff{font-size:9px;padding:10px 1px}.sub{font-size:12px}}
+@media(hover:hover) and (pointer:fine){.controlbar{opacity:.48}.controlbar:hover{opacity:1}}
+</style>
+</head>
+<body>
+<div id="app">
+<header class="topbar"><div class="brand"><div class="brand-mark">✦</div><span>MAZE <span style="color:var(--gold)">50</span></span></div><div class="top-actions"><span class="pill" id="bestPill">REKOR: —</span><button class="secondary" id="soundBtn">♫ SUARA: ON</button></div></header>
+<main><div id="gameWrap">
+<canvas id="game" width="960" height="540" aria-label="Permainan MAZE 50"></canvas>
+<div class="hud" id="hud" style="display:none"><div class="hudgroup"><div class="hudbox"><small>RUANGAN</small><strong id="roomText">01 / 50</strong></div><div class="hudbox"><small>TINGKAT</small><strong id="diffText">NORMAL</strong></div></div><div class="hudbox"><small>WAKTU</small><strong id="timeText">15:00</strong></div></div>
+<div id="objective" style="display:none">Cari jalan keluar.</div><div id="toast"></div>
+<div class="controlbar" id="controls" style="display:none"><div class="pad"><button class="ctrl" data-hold="left">◀</button><button class="ctrl" data-hold="right">▶</button></div><div class="actions"><button class="ctrl action" data-action="jump">LOMPAT</button><button class="ctrl action" data-action="interact">AKSI</button><button class="ctrl action" data-action="stone">BATU</button></div></div>
+<div id="menuScreen" class="screen"><div class="panel"><div class="eyebrow">PETUALANGAN TEKA-TEKI</div><h1>MAZE <span>50</span></h1><p class="sub">Lima puluh ruangan. Setiap pintu menyimpan teka-teki. Temukan petunjuk, gunakan akal, dan terus maju.</p><div class="eyebrow">PILIH TINGKAT KESULITAN</div><div class="difficulty" id="difficulty"><button class="diff" data-diff="Mudah">MUDAH</button><button class="diff active" data-diff="Normal">NORMAL</button><button class="diff" data-diff="Sulit">SULIT</button><button class="diff" data-diff="Insane">INSANE</button><button class="diff" data-diff="Hell">HELL</button></div><button class="primary" id="startBtn">MULAI PETUALANGAN ↗</button><div class="menu-foot"><button class="secondary" id="howBtn">CARA BERMAIN</button><button class="secondary" id="continueBtn">LANJUTKAN</button></div><p style="font-size:10px;color:#8190a5;margin:18px 0 0">PROTOTIPE WEB • PROGRES TERSIMPAN DI PERANGKAT</p></div></div>
+<div id="pauseScreen" class="screen"><div class="panel"><div class="eyebrow">ISTIRAHAT SEJENAK</div><h1 style="font-size:42px">DIJEDA</h1><p class="sub">Petualanganmu menunggu.</p><button class="primary" id="resumeBtn">LANJUTKAN</button><div class="menu-foot"><button class="secondary" id="restartBtn">ULANGI PETUALANGAN</button><button class="secondary" id="menuBtn">MENU UTAMA</button></div></div></div>
+<div id="finishScreen" class="screen"><div class="panel"><div class="eyebrow" id="finishEyebrow">RUANGAN SELESAI</div><h1 id="finishTitle" style="font-size:42px">HEBAT!</h1><p class="sub" id="finishText">Satu langkah lebih dekat.</p><button class="primary" id="nextBtn">RUANGAN BERIKUTNYA ↗</button><div class="menu-foot"><button class="secondary" id="finishMenuBtn">MENU UTAMA</button></div></div></div>
+</div></main>
+</div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('game'),ctx=canvas.getContext('2d');
+const W=960,H=540,ground=465;
+let state='menu',difficulty='Normal',timeLimit=900,timeLeft=900,roomOrder=[],roomIndex=0,roomNo=1,player,platforms=[],crystals=[],switches=[],stones=[],goal,particles=[],cameraShake=0,toastTimer=0,soundOn=true,audioCtx=null,lastTime=0;
+let roomType=0,roomSolved=false,move={left:false,right:false},keys={},lastSave=null;
+const durations={Mudah:1200,Normal:900,Sulit:600,Insane:300,Hell:60};
+const colors=['#9bd7bb','#f4c86a','#b6a0ec','#7ec8e8','#f09e91'];
+const rand=(seed)=>{let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function beep(freq=440,dur=.08,type='sine'){if(!soundOn)return;try{audioCtx??=new(window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.045,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}catch(e){}}
+function showToast(t){let el=$('toast');el.textContent=t;el.classList.add('show');toastTimer=2.1}
+function fmt(t){let s=Math.max(0,Math.ceil(t));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function best(){try{return Number(localStorage.getItem('maze50_best_'+difficulty)||0)}catch(e){return 0}}
+function save(){try{localStorage.setItem('maze50_save',JSON.stringify({difficulty,roomOrder,roomIndex,timeLeft}))}catch(e){}}
+function updateBest(){let n=roomIndex+1,b=best();if(n>b){try{localStorage.setItem('maze50_best_'+difficulty,String(n))}catch(e){}}$('bestPill').textContent='REKOR: '+Math.max(best(),n)+'/50'}
+function start(newRun=true){difficulty=difficulty||'Normal';timeLimit=durations[difficulty];if(newRun){roomOrder=Array.from({length:50},(_,i)=>i+1);for(let i=49;i>0;i--){let j=Math.floor(Math.random()*(i+1));[roomOrder[i],roomOrder[j]]=[roomOrder[j],roomOrder[i]]}roomIndex=0;timeLeft=timeLimit}else{let s;try{s=JSON.parse(localStorage.getItem('maze50_save')||'null')}catch(e){}if(s&&s.roomOrder?.length===50){difficulty=s.difficulty;timeLimit=durations[difficulty];roomOrder=s.roomOrder;roomIndex=clamp(s.roomIndex,0,49);timeLeft=s.timeLeft||timeLimit}else{return start(true)}}
+$('menuScreen').style.display='none';$('pauseScreen').style.display='none';$('finishScreen').style.display='none';$('hud').style.display='flex';$('objective').style.display='block';$('controls').style.display='flex';$('diffText').textContent=difficulty.toUpperCase();state='play';loadRoom();lastTime=performance.now()}
+function loadRoom(){roomNo=roomOrder[roomIndex];roomType=(roomNo-1)%4;roomSolved=false;player={x:75,y:ground-42,vx:0,vy:0,w:28,h:42,onGround:false,face:1,stones:15,invuln:0};platforms=[{x:0,y:ground,w:W,h:100},{x:160+rand(roomNo)*90,y:365,w:150,h:18},{x:420+rand(roomNo+4)*100,y:300,w:150,h:18},{x:690+rand(roomNo+8)*90,y:370,w:140,h:18}];crystals=[];switches=[];stones=[];particles=[];
+let count=2+Math.floor(rand(roomNo+20)*3);
+if(roomType===0){$('objective').textContent='TEKA-TEKI • Temukan '+count+' pecahan cahaya.';for(let i=0;i<count;i++)crystals.push({x:190+i*145+rand(roomNo+i)*40,y:300+rand(roomNo+i+4)*95,r:10,got:false})}
+if(roomType===1){$('objective').textContent='TEKA-TEKI • Aktifkan kedua segel.';switches=[{x:250,y:ground-18,on:false},{x:730,y:ground-18,on:false}]}
+if(roomType===2){$('objective').textContent='TEKA-TEKI • Letakkan batu di atas pelat.';goal={x:735,y:ground-8,w:72,h:10,pressed:false};stones=[{x:280,y:ground-18,r:13,held:false,placed:false}]}
+if(roomType===3){$('objective').textContent='TEKA-TEKI • Kumpulkan kunci dan buka gerbang.';crystals=[{x:280,y:330,r:12,got:false,key:true}];switches=[{x:640,y:ground-18,on:false}]}
+goal??={x:860,y:ground-55,w:52,h:55};goal.x=860;goal.y=ground-55;goal.w=52;goal.h=55;goal.open=false;
+$('roomText').textContent=String(roomIndex+1).padStart(2,'0')+' / 50';$('timeText').textContent=fmt(timeLeft);$('objective').textContent=$('objective').textContent;updateBest();save();draw()}
+function objectiveDone(){if(roomType===0)return crystals.every(c=>c.got);if(roomType===1)return switches.every(s=>s.on);if(roomType===2)return goal.pressed;if(roomType===3)return crystals.every(c=>c.got)&&switches.every(s=>s.on);return false}
+function interact(){if(state!=='play')return;let p=player;
+for(let s of switches){if(!s.on&&Math.hypot(p.x-s.x,p.y-s.y)<72){s.on=true;burst(s.x,s.y,colors[roomType]);beep(650,.15);showToast('Segel berhasil diaktifkan!');}}
+if(roomType===2&&stones.length){let st=stones[0];if(!st.placed&&Math.hypot(p.x-st.x,p.y-st.y)<65){st.held=!st.held;showToast(st.held?'Batu diangkat. Dekati pelat!':'Batu diletakkan.');beep(300,.08)}}
+if(roomType===2&&stones[0]?.held){stones[0].x=p.x+p.face*28;stones[0].y=p.y-8}
+if(roomType===2&&stones[0]&&!stones[0].held&&!stones[0].placed&&Math.abs(stones[0].x-goal.x-goal.w/2)<45){stones[0].placed=true;goal.pressed=true;burst(goal.x+35,goal.y,colors[1]);showToast('Pelat tekanan aktif!')}
+if(roomType===3&&crystals[0]?.got&&switches[0]?.on)showToast('Kunci dan segel lengkap. Gerbang terbuka!');
+if(objectiveDone()){goal.open=true;showToast('JALAN KELUAR TERBUKA!');}
+if(goal.open&&p.x>goal.x-24){nextRoom()}
+}
+function nextRoom(){roomIndex++;if(roomIndex>=50){finish(true);return}timeLeft=Math.max(1,timeLeft);beep(880,.22);loadRoom();showToast('Ruangan '+(roomIndex+1)+' dimulai!')}
+function finish(win){state='finish';$('finishScreen').style.display='grid';$('hud').style.display='none';$('controls').style.display='none';$('objective').style.display='none';if(win){$('finishEyebrow').textContent='PETUALANGAN TAMAT';$('finishTitle').textContent='KAMU BERHASIL!';$('finishText').textContent='Lima puluh ruangan berhasil kamu taklukkan. Waktu tersisa: '+fmt(timeLeft)+'.';$('nextBtn').textContent='MAIN LAGI ↗';try{localStorage.removeItem('maze50_save')}catch(e){}updateBest()}else{$('finishEyebrow').textContent='WAKTU HABIS';$('finishTitle').textContent='COBA LAGI';$('finishText').textContent='Kamu mencapai ruangan '+(roomIndex+1)+' dari 50. Atur strategi dan coba lagi.';$('nextBtn').textContent='ULANGI DARI AWAL ↗'}}
+function burst(x,y,color){for(let i=0;i<18;i++){let a=rand(i+x+y)*Math.PI*2,s=35+rand(i+y)*100;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.7,max:.7,color})}}
+function update(dt){if(state!=='play')return;timeLeft-=dt;if(timeLeft<=0){timeLeft=0;$('timeText').textContent='00:00';finish(false);return}$('timeText').textContent=fmt(timeLeft);
+let p=player;let axis=(move.right||keys.ArrowRight||keys.KeyD?1:0)-(move.left||keys.ArrowLeft||keys.KeyA?1:0);p.vx=axis*235;if(axis)p.face=axis;p.vy+=1250*dt;p.x=clamp(p.x+p.vx*dt,15,W-15);let oldY=p.y;p.y+=p.vy*dt;p.onGround=false;
+for(let pl of platforms){let feet=p.y+p.h/2;if(p.vy>=0&&oldY+p.h/2<=pl.y+5&&feet>=pl.y&&p.x>pl.x-16&&p.x<pl.x+pl.w+16){p.y=pl.y-p.h/2;p.vy=0;p.onGround=true}}
+if(p.y>H+60){p.x=75;p.y=ground-42;p.vy=0;showToast('Coba lagi!');}
+for(let c of crystals){if(!c.got&&Math.hypot(p.x-c.x,p.y-c.y)<28){c.got=true;burst(c.x,c.y,colors[1]);beep(760,.12);showToast(c.key?'Kunci gerbang ditemukan!':'Pecahan cahaya didapat!')}}
+for(let s of stones){if(s.held){s.x=p.x+p.face*29;s.y=p.y-8}}
+if(roomType===2&&stones[0]&&!stones[0].held&&!stones[0].placed){let st=stones[0];if(Math.abs(st.x-(goal.x+goal.w/2))<34){st.placed=true;goal.pressed=true;showToast('Pelat tekanan aktif!');burst(st.x,st.y,colors[1])}}
+if(objectiveDone())goal.open=true;
+if(goal.open&&p.x>goal.x-20&&p.y>goal.y-15&&p.y<ground+10)nextRoom();
+for(let q of particles){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.97;q.vy+=100*dt}particles=particles.filter(q=>q.life>0);
+if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').classList.remove('show')}
+}
+function draw(){let g=ctx;g.clearRect(0,0,W,H);let sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#1b3047');sky.addColorStop(.7,'#253d50');sky.addColorStop(1,'#172a38');g.fillStyle=sky;g.fillRect(0,0,W,H);
+let seed=roomNo||1;for(let i=0;i<9;i++){let x=(i*137+(seed*29)%120)-30,y=70+rand(i+seed)*135;g.fillStyle='#d9e4d51a';g.beginPath();g.arc(x,y,25+rand(i+4)*35,0,Math.PI*2);g.fill()}
+g.fillStyle='#e9c77c';g.globalAlpha=.75;g.beginPath();g.arc(790,105,35,0,Math.PI*2);g.fill();g.globalAlpha=1;
+for(let i=0;i<5;i++){let x=i*220-40;g.fillStyle=i%2?'#1b3540':'#203b45';g.beginPath();g.moveTo(x,ground);g.lineTo(x+100,220+rand(i+seed)*70);g.lineTo(x+220,ground);g.fill()}
+for(let pl of platforms){g.fillStyle='#425c58';g.fillRect(pl.x,pl.y,pl.w,pl.h);g.fillStyle='#92b38c';g.fillRect(pl.x,pl.y,pl.w,5);for(let x=pl.x+12;x<pl.x+pl.w;x+=28){g.fillStyle='#ffffff10';g.fillRect(x,pl.y+7,12,2)}}
+g.fillStyle='#6c8067';g.fillRect(0,ground,W,H-ground);g.fillStyle='#a6b77b';g.fillRect(0,ground,W,7);for(let x=0;x<W;x+=30){g.fillStyle='#344e42';g.fillRect(x,ground+25+(x%3)*7,14,3)}
+for(let c of crystals)if(!c.got){g.save();g.translate(c.x,c.y);g.rotate(performance.now()/900);g.shadowBlur=18;g.shadowColor='#f4c86a';g.fillStyle='#f4c86a';g.beginPath();g.moveTo(0,-13);g.lineTo(10,0);g.lineTo(0,13);g.lineTo(-10,0);g.closePath();g.fill();g.restore()}
+for(let s of switches){g.fillStyle=s.on?'#8bd7b2':'#b66c62';g.fillRect(s.x-18,s.y-15,36,18);g.fillStyle=s.on?'#d8ffe9':'#f1c7a8';g.beginPath();g.arc(s.x,s.y-20,7,0,Math.PI*2);g.fill();if(!s.on){g.fillStyle='#fff';g.font='12px sans-serif';g.fillText('E',s.x-4,s.y-39)}}
+if(goal&&roomType===2){g.fillStyle=goal.pressed?'#8bd7b2':'#b66c62';g.fillRect(goal.x,goal.y,goal.w,goal.h);g.fillStyle='#f5d27d';g.fillRect(goal.x+5,goal.y-5,goal.w-10,5)}
+for(let st of stones){if(!st.held&&!st.placed){g.fillStyle='#aab6c8';g.beginPath();g.arc(st.x,st.y,st.r,0,Math.PI*2);g.fill();g.fillStyle='#e3e8e9';g.beginPath();g.arc(st.x-4,st.y-4,4,0,Math.PI*2);g.fill()}}
+if(goal){g.fillStyle=goal.open?'#e9c77c':'#33445b';g.fillRect(goal.x,goal.y,goal.w,goal.h);g.fillStyle=goal.open?'#fff0b8':'#8c9bae';g.fillRect(goal.x+8,goal.y+8,goal.w-16,goal.h-8);g.fillStyle='#263345';g.beginPath();g.arc(goal.x+goal.w-13,goal.y+goal.h/2,3,0,Math.PI*2);g.fill();g.fillStyle='#f2e5c2';g.font='bold 11px sans-serif';g.fillText(goal.open?'KELUAR':'TERKUNCI',goal.x-7,goal.y-10)}
+if(player){let p=player;g.save();g.translate(p.x,p.y);if(p.face<0)g.scale(-1,1);g.fillStyle='#172638';g.fillRect(-11,-3,9,22);g.fillRect(3,-3,9,22);g.fillStyle='#d5a36d';g.fillRect(-13,-22,26,23);g.fillStyle='#eac18e';g.fillRect(-11,-42,22,22);g.fillStyle='#263246';g.fillRect(-12,-45,24,8);g.fillRect(-10,-50,18,7);g.fillStyle='#273448';g.fillRect(3,-34,3,3);g.fillStyle='#fff';g.fillRect(4,-35,2,2);g.restore()}
+for(let q of particles){g.globalAlpha=clamp(q.life/q.max,0,1);g.fillStyle=q.color;g.fillRect(q.x,q.y,4,4)}g.globalAlpha=1;
+if(state==='menu'){g.fillStyle='#ffffff09';g.font='bold 15px sans-serif';g.fillText('50 RUANGAN • 50 TANTANGAN',34,500)}
+}
+function loop(now){let dt=Math.min((now-lastTime)/1000||0,.033);lastTime=now;if(state==='play')update(dt);draw();requestAnimationFrame(loop)}
+function pause(){if(state!=='play')return;state='pause';$('pauseScreen').style.display='grid';$('controls').style.display='none'}
+function resume(){if(state!=='pause')return;state='play';$('pauseScreen').style.display='none';$('controls').style.display='flex';lastTime=performance.now()}
+$('difficulty').addEventListener('click',e=>{let b=e.target.closest('[data-diff]');if(!b)return;difficulty=b.dataset.diff;document.querySelectorAll('.diff').forEach(x=>x.classList.toggle('active',x===b));$('bestPill').textContent='REKOR: '+best()+'/50'});
+$('startBtn').onclick=()=>start(true);$('continueBtn').onclick=()=>start(false);$('resumeBtn').onclick=resume;$('restartBtn').onclick=()=>start(true);$('menuBtn').onclick=()=>{state='menu';$('pauseScreen').style.display='none';$('menuScreen').style.display='grid';$('controls').style.display='none';$('hud').style.display='none';$('objective').style.display='none'};
+$('finishMenuBtn').onclick=()=>{$('finishScreen').style.display='none';$('menuScreen').style.display='grid';state='menu'};
+$('nextBtn').onclick=()=>{if(roomIndex>=49)start(true);else start(true)};
+$('howBtn').onclick=()=>showToast('A/D atau ◀ ▶ untuk bergerak • Spasi untuk lompat • E untuk aksi • BATU untuk meletakkan batu.');
+$('soundBtn').onclick=()=>{soundOn=!soundOn;$('soundBtn').textContent='♫ SUARA: '+(soundOn?'ON':'OFF');beep(520,.08)};
+document.querySelectorAll('[data-hold]').forEach(b=>{let k=b.dataset.hold;const down=e=>{e.preventDefault();move[k]=true},up=e=>{e.preventDefault();move[k]=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)});
+document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();let a=b.dataset.action;if(a==='jump'&&player?.onGround){player.vy=-490;player.onGround=false;beep(260,.07)}if(a==='interact')interact();if(a==='stone'){if(roomType===2)interact();else showToast('Batu bisa digunakan pada teka-teki tertentu.')}}));
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Space'&&state==='play'&&player.onGround){player.vy=-490;player.onGround=false;beep(260,.07)}if((e.code==='KeyE'||e.code==='Enter')&&state==='play')interact();if(e.code==='Escape'){state==='play'?pause():state==='pause'?resume():null}});
+window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',()=>{move.left=move.right=false;keys={}});
+$('bestPill').textContent='REKOR: '+best()+'/50';
+try{let s=JSON.parse(localStorage.getItem('maze50_save')||'null');$('continueBtn').style.display=s&&s.roomOrder?.length===50?'inline-block':'none'}catch(e){$('continueBtn').style.display='none'}
+requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
