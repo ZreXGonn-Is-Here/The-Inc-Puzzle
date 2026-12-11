@@ -39,6 +39,7 @@ $("mpRegister").onclick=async()=>{
 };
 $("mpLogin").onclick=async()=>{try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await signInWithEmailAndPassword(auth,$("mpEmail").value.trim(),$("mpPassword").value);status("authStatus","Berhasil masuk.");}catch(e){showError("authStatus",e)}};
 $("mpLogout").onclick=async()=>{try{if(roomId)await leaveRoom();if(auth)await signOut(auth);}catch(e){showError("authStatus",e)}};
+function makeOrder(){const a=Array.from({length:50},(_,i)=>i+1);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function makeId(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<6;i++)s+=chars[Math.floor(Math.random()*chars.length)];return s}
 function playerRecord(){return {uid:user.uid,name:displayName(),x:80,y:420,room:1,active:false,joinedAt:Date.now()}}
 function listenRoom(id){
@@ -71,7 +72,7 @@ $("mpCreate").onclick=async()=>{
  try{
   requireAuth();if(roomId)await leaveRoom();
   let id=makeId(),path=ref(db,"rooms/"+id);
-  const result=await runTransaction(path,current=>current===null?{host:user.uid,createdAt:Date.now(),players:{[user.uid]:playerRecord()},chat:{}}:undefined);
+  const result=await runTransaction(path,current=>current===null?{host:user.uid,createdAt:Date.now(),players:{[user.uid]:playerRecord()},chat:{},game:{roomOrder:makeOrder()}}:undefined);
   if(!result.committed)throw new Error("Room ID bentrok. Coba buat lagi.");
   listenRoom(id);status("roomStatus","Ruang berhasil dibuat. Bagikan Room ID ke temanmu.");
  }catch(e){showError("roomStatus",e)}
@@ -111,7 +112,7 @@ $("mpLeave").onclick=()=>leaveRoom().catch(e=>showError("roomStatus",e));
 $("mpPlay").onclick=()=>{
  if(!roomId||!user)return;
  $("multiScreen").style.display="none";
- window.MAZE50_START_MULTIPLAYER?.();
+ window.MAZE50_START_MULTIPLAYER?.(roomData?.game?.roomOrder);
 };
 async function sendChat(){
  try{requireAuth();if(!roomId)throw new Error("Gabung ruang terlebih dahulu.");const text=$("chatInput").value.trim();if(!text)return;
