@@ -8,6 +8,7 @@ const status = (id,msg) => { const el=$(id); if(el) el.textContent=msg; };
 const validConfig = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("ISI_") && firebaseConfig.projectId && !firebaseConfig.projectId.startsWith("ISI_") && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("ISI_");
 let auth=null,db=null,user=null,roomId=null,roomUnsub=null,roomData=null,posTimer=null,lastSent=0,authReady=Promise.resolve();
 window.INCPUZZLE_REMOTE_PLAYERS=[];
+window.INCPUZZLE_LOCAL_NAME="Pemain";
 const nameInput=$("mpName");
 function displayName(){return (nameInput.value.trim() || user?.displayName || user?.email?.split("@")[0] || "Pemain").slice(0,18)}
 function showError(id,e,where=""){const code=e?.code?` [${e.code}]`:"";const message=e?.message?.replace("Firebase: ","")||String(e);status(id,(where?where+": ":"")+message+code)}
@@ -31,6 +32,7 @@ if(!validConfig){
   authReady=setPersistence(auth,browserLocalPersistence);
   onAuthStateChanged(auth,async u=>{
    user=u;
+   window.INCPUZZLE_LOCAL_NAME=(u?.displayName||u?.email?.split("@")[0]||"Pemain").slice(0,18);
    const guestPanel=$("authGuestPanel"),profilePanel=$("authProfilePanel"),topAccount=$("accountTopBtn");
    if(u){
     nameInput.value=u.displayName||nameInput.value||u.email?.split("@")[0]||"Pemain";
@@ -72,6 +74,7 @@ $("saveProfileName").onclick=async()=>{
   if(nextName.length<3||nextName.length>18)throw new Error("Username harus 3–18 karakter.");
   await updateProfile(user,{displayName:nextName});
   nameInput.value=nextName;
+  window.INCPUZZLE_LOCAL_NAME=nextName;
   $("profileName").textContent=nextName;
   $("accountTopBtn").textContent="AKUN • "+nextName;
   status("authStatus","Username berhasil disimpan.");
@@ -104,8 +107,9 @@ function listenRoom(id){
   $("mpPlay").disabled=!players[user?.uid];
   status("roomStatus","Terhubung • "+list.length+" dari 8 pemain.");
   const chat=roomData.chat||{};$("chatLog").replaceChildren();
-  Object.values(chat).slice(-35).forEach(m=>{const line=document.createElement("div");line.className="chat-line";line.textContent=(m.name||"Pemain")+": "+(m.text||"");$("chatLog").append(line)});
+  Object.values(chat).slice(-35).forEach(m=>{const line=document.createElement("div");line.className="chat-line";const who=document.createElement("strong");who.textContent=(m.name||"Pemain")+": ";line.append(who,document.createTextNode(m.text||""));$("chatLog").append(line)});
   $("chatLog").scrollTop=$("chatLog").scrollHeight;
+  status("chatStatus","Chat ruang aktif.");
  });
  const playerRef=ref(db,"rooms/"+id+"/players/"+user.uid);
  onDisconnect(playerRef).remove().catch(()=>{});
@@ -157,9 +161,18 @@ $("mpPlay").onclick=()=>{
  window.INCPUZZLE_START_MULTIPLAYER?.(roomData?.game?.roomOrder);
 };
 async function sendChat(){
- try{requireAuth();if(!roomId)throw new Error("Gabung ruang terlebih dahulu.");const text=$("chatInput").value.trim();if(!text)return;
-  await push(ref(db,"rooms/"+roomId+"/chat"),{uid:user.uid,name:displayName(),text:text.slice(0,180),at:serverTimestamp()});$("chatInput").value="";
- }catch(e){showError("roomStatus",e)}
+ const input=$("chatInput"),button=$("chatSend"),message=input.value.trim();
+ if(!message)return;
+ try{
+  requireAuth();if(!roomId)throw new Error("Kamu belum bergabung ke ruang. Buat atau gabung ruang dulu.");
+  await authReady;const currentRoom=roomId;status("chatStatus","Mengirim pesan...");button.disabled=true;
+  const member=await get(ref(db,"rooms/"+currentRoom+"/players/"+user.uid));
+  if(!member.exists())throw new Error("Akunmu tidak terdaftar di ruang ini. Keluar lalu gabung kembali.");
+  const msgRef=push(ref(db,"rooms/"+currentRoom+"/chat"));
+  await set(msgRef,{uid:user.uid,name:displayName(),text:message.slice(0,180),at:serverTimestamp()});
+  input.value="";status("chatStatus","Pesan berhasil dikirim.");
+ }catch(e){showError("chatStatus",e,"Pesan gagal dikirim");}
+ finally{button.disabled=false;input.focus();}
 }
-$("chatSend").onclick=sendChat;
-$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat()});
+$("chatSend").type="button";$("chatSend").onclick=sendChat;
+$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendChat();}});
