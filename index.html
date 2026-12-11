@@ -175,7 +175,10 @@ document.querySelectorAll('[data-hold]').forEach(b=>{let k=b.dataset.hold,down=e
 document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();interact()}));
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if((e.code==='KeyE'||e.code==='Enter')&&state==='play')interact();if(e.code==='Escape'){state==='play'?pause():state==='pause'?resume():null}});window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',()=>{keys={};move={}});
 window.INCPUZZLE_START_MULTIPLAYER=shared=>start(true,shared);window.INCPUZZLE_GET_LOCAL_PLAYER=()=>player?{x:Math.round(player.x),y:Math.round(player.y),room:biome+1,active:state==='play'}:null;
-$('bestPill').textContent='10 BIOME';$('continueBtn').style.display='inline-block';requestAnimationFrame(loop);
+$('bestPill').textContent='10 BIOME';$('continueBtn').style.display='inline-block';
+// Siapkan dunia awal sebelum frame pertama. Tanpa ini, draw() membaca exit yang belum dibuat dan loop berhenti.
+order=[1,2,3,4,5,6,7,8,9,10];idx=0;load();state='menu';last=performance.now();
+requestAnimationFrame(loop);
 })();
 </script>
 <script type="module" src="./multiplayer.js"></script>
