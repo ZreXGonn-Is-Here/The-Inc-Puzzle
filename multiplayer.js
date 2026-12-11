@@ -10,7 +10,8 @@ let auth=null,db=null,user=null,roomId=null,roomUnsub=null,roomData=null,posTime
 window.INCPUZZLE_REMOTE_PLAYERS=[];
 const nameInput=$("mpName");
 function displayName(){return (nameInput.value.trim() || user?.displayName || user?.email?.split("@")[0] || "Pemain").slice(0,18)}
-function showError(id,e){status(id,e?.message?.replace("Firebase: ","") || String(e))}
+function showError(id,e,where=""){const code=e?.code?` [${e.code}]`:"";const message=e?.message?.replace("Firebase: ","")||String(e);status(id,(where?where+": ":"")+message+code)}
+function readEmail(){const email=$("mpEmail").value.trim();if(!email||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))throw new Error("Format email belum valid. Periksa kolom Email.");return email}
 function authMethodLabel(u){const providers=(u?.providerData||[]).map(p=>p.providerId);if(providers.includes("google.com"))return "Google";if(providers.includes("password"))return "Email dan kata sandi";return providers.length?providers.join(", "):"Belum diketahui"}
 function requireAuth(){if(!user)throw new Error("Masuk ke akun terlebih dahulu.");if(!db)throw new Error("Firebase belum dikonfigurasi. Isi firebase-config.js.");}
 function openLobby(){$("multiScreen").style.display="grid"}
@@ -42,7 +43,7 @@ if(!validConfig){
  }catch(e){status("authStatus","Gagal menginisialisasi Firebase: "+e.message)}
 }
 $("mpRegister").onclick=async()=>{
- try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await authReady;const email=$("mpEmail").value.trim(),password=$("mpPassword").value;if(password.length<6)throw new Error("Kata sandi minimal 6 karakter.");const cred=await createUserWithEmailAndPassword(auth,email,password);await updateProfile(cred.user,{displayName:displayName()});status("authStatus","Akun berhasil dibuat.");}
+ try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await authReady;const email=readEmail(),password=$("mpPassword").value;if(password.length<6)throw new Error("Kata sandi minimal 6 karakter.");const cred=await createUserWithEmailAndPassword(auth,email,password);await updateProfile(cred.user,{displayName:displayName()});status("authStatus","Akun berhasil dibuat.");}
  catch(e){showError("authStatus",e)}
 };
 $("mpGoogle").onclick=async()=>{try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await authReady;const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});status("authStatus","Mengalihkan ke Google...");await signInWithRedirect(auth,provider);}catch(e){showError("authStatus",e)}};
