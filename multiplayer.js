@@ -108,7 +108,7 @@ $("mpLeave").onclick=()=>leaveRoom().catch(e=>showError("roomStatus",e));
 $("mpPlay").onclick=()=>{
  if(!roomId||!user)return;
  $("multiScreen").style.display="none";
- window.MAZE50_START_MULTIPLAYER?.(roomData?.game?.roomOrder);
+ window.INCPUZZLE_START_MULTIPLAYER?.(roomData?.game?.roomOrder);
 };
 async function sendChat(){
  try{requireAuth();if(!roomId)throw new Error("Gabung ruang terlebih dahulu.");const text=$("chatInput").value.trim();if(!text)return;
