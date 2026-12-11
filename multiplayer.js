@@ -81,16 +81,11 @@ $("mpJoin").onclick=async()=>{
  try{
   requireAuth();if(roomId)await leaveRoom();
   const id=$("mpRoomId").value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{6}$/.test(id))throw new Error("Room ID harus 6 karakter.");
-  const path=ref(db,"rooms/"+id);
-  const playersRef=ref(db,"rooms/"+id+"/players");
-  const result=await runTransaction(playersRef,current=>{
-   if(!current)return;
-   current=current||{};
-   if(current[user.uid])return current;
-   if(Object.keys(current).length>=8)return;
-   current[user.uid]=playerRecord();return current;
-  });
-  if(!result.committed)throw new Error("Ruang tidak ditemukan atau sudah penuh (maksimal 8 pemain).");
+  const roomSnap=await get(ref(db,"rooms/"+id));
+  if(!roomSnap.exists())throw new Error("Ruang tidak ditemukan.");
+  const players=roomSnap.child("players").val()||{};
+  if(!players[user.uid] && Object.keys(players).length>=8)throw new Error("Ruang sudah penuh (maksimal 8 pemain).");
+  await set(ref(db,"rooms/"+id+"/players/"+user.uid),playerRecord());
   listenRoom(id);status("roomStatus","Berhasil bergabung ke ruang.");
  }catch(e){showError("roomStatus",e)}
 };
