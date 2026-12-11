@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, onAuthStateChanged, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, onAuthStateChanged, GoogleAuthProvider, signInWithRedirect, getRedirectResult } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { getDatabase, ref, set, get, update, remove, push, onValue, runTransaction, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -24,6 +24,7 @@ if(!validConfig){
  try{
   const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
   auth=getAuth(app);db=getDatabase(app);
+  getRedirectResult(auth).catch(e=>showError("authStatus",e));
   onAuthStateChanged(auth,async u=>{
    user=u;
    if(u){nameInput.value=u.displayName||nameInput.value;status("authStatus","Masuk sebagai "+(u.displayName||u.email));}
@@ -38,7 +39,7 @@ $("mpRegister").onclick=async()=>{
  try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");const email=$("mpEmail").value.trim(),password=$("mpPassword").value;if(password.length<6)throw new Error("Kata sandi minimal 6 karakter.");const cred=await createUserWithEmailAndPassword(auth,email,password);await updateProfile(cred.user,{displayName:displayName()});status("authStatus","Akun berhasil dibuat.");}
  catch(e){showError("authStatus",e)}
 };
-$("mpGoogle").onclick=async()=>{try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");const provider=new GoogleAuthProvider();await signInWithPopup(auth,provider);status("authStatus","Berhasil masuk dengan Google.");}catch(e){showError("authStatus",e)}};
+$("mpGoogle").onclick=async()=>{try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});status("authStatus","Mengalihkan ke Google...");await signInWithRedirect(auth,provider);}catch(e){showError("authStatus",e)}};
 $("mpLogin").onclick=async()=>{try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await signInWithEmailAndPassword(auth,$("mpEmail").value.trim(),$("mpPassword").value);status("authStatus","Berhasil masuk.");}catch(e){showError("authStatus",e)}};
 $("mpLogout").onclick=async()=>{try{if(roomId)await leaveRoom();if(auth)await signOut(auth);}catch(e){showError("authStatus",e)}};
 function makeOrder(){const a=Array.from({length:10},(_,i)=>i+1);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
