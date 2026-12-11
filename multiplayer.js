@@ -28,14 +28,20 @@ if(!validConfig){
   auth=getAuth(app);db=getDatabase(app);
   // Simpan sesi autentikasi secara lokal agar tetap aktif setelah halaman dibuka ulang.
   authReady=setPersistence(auth,browserLocalPersistence);
+  let redirectCheckDone=false,redirectDiagnostic="Belum masuk.";
   authReady.then(async()=>{
-   try{const result=await getRedirectResult(auth);if(result?.user)status("authStatus","Berhasil masuk melalui Google sebagai "+(result.user.displayName||result.user.email)+" • Metode: "+authMethodLabel(result.user));}
-   catch(e){showError("authStatus",e,"Pemeriksaan hasil Google login gagal")}
-  }).catch(e=>showError("authStatus",e,"Inisialisasi sesi gagal"));
+   try{
+    const result=await getRedirectResult(auth);
+    if(result?.user){redirectDiagnostic="Google berhasil mengembalikan sesi.";status("authStatus","Berhasil masuk melalui Google sebagai "+(result.user.displayName||result.user.email)+" • Metode: "+authMethodLabel(result.user));}
+    else{redirectDiagnostic="Google kembali, tetapi Firebase menerima hasil redirect kosong (null). Sesi login belum terbentuk.";}
+   }
+   catch(e){redirectDiagnostic="Pemeriksaan hasil Google login gagal: "+(e?.message||String(e))+(e?.code?" ["+e.code+"]":"");}
+   finally{redirectCheckDone=true;if(!user)status("authStatus",redirectDiagnostic);}
+  }).catch(e=>{redirectCheckDone=true;redirectDiagnostic="Inisialisasi sesi gagal: "+(e?.message||String(e))+(e?.code?" ["+e.code+"]":"");status("authStatus",redirectDiagnostic)});
   onAuthStateChanged(auth,async u=>{
    user=u;
    if(u){nameInput.value=u.displayName||nameInput.value;if(u.email)$("mpEmail").value=u.email;status("authStatus","Masuk sebagai "+(u.displayName||u.email)+" • Metode: "+authMethodLabel(u));}
-   else status("authStatus","Belum masuk.");
+   else status("authStatus",redirectCheckDone?redirectDiagnostic:"Memeriksa sesi login Google...");
    const active=!!u;
    ["mpCreate","mpJoin"].forEach(id=>$(id).disabled=!active);
    $("mpLogout").disabled=!active;
