@@ -1,29 +1,27 @@
 # MAZE 50
 
-Petualangan teka-teki 2D dengan fokus kerja sama.
+**MAZE 50** adalah petualangan teka-teki platformer 2D yang sekarang memiliki versi browser berbasis HTML Canvas, CSS, dan JavaScript. Tidak memerlukan Godot atau instalasi engine.
 
-## Menjalankan
-1. Pasang Godot 4.3 atau lebih baru.
-2. Buka folder repository ini sebagai proyek Godot.
-3. Jalankan proyek (F6/F5).
+## Mainkan
+Buka `index.html` di browser, atau aktifkan GitHub Pages untuk menerbitkan versi web.
 
 ## Kontrol
-- A / D atau tombol panah: bergerak.
-- Spasi / W / panah atas: melompat.
-- E / Enter: mengaktifkan sakelar atau menggunakan pintu.
-- Di layar sentuh tersedia tombol kiri, kanan, lompat, dan aksi.
+- **A / D** atau **← / →**: bergerak.
+- **Spasi**: melompat.
+- **E / Enter**: berinteraksi dengan segel, batu, dan mekanisme.
+- **Tombol layar**: tersedia untuk HP Android.
 
-## Prototipe saat ini
-- Menu pilihan kesulitan.
-- Urutan 50 nomor ruangan diacak setiap sesi.
-- Timer berbeda untuk tiap kesulitan.
-- Karakter dengan gerakan dasar.
-- Puzzle dua sakelar dan pintu keluar.
+## Fitur versi web saat ini
+- Menu dengan lima tingkat kesulitan dan batas waktu berbeda.
+- 50 nomor ruangan diacak pada setiap petualangan.
+- Empat pola teka-teki prototipe: kumpulkan pecahan cahaya, aktifkan dua segel, letakkan batu pada pelat tekanan, dan cari kunci lalu aktifkan segel.
+- Kontrol keyboard dan layar sentuh.
+- Efek visual partikel, suara sederhana, timer, jeda, dan gerbang keluar.
+- Rekor dan progres disimpan di penyimpanan lokal browser.
 
-## Rencana pengembangan
-- 50 puzzle unik, bukan variasi satu puzzle.
-- Sistem ruang daring hingga 8 pemain.
-- Akun email, profil, penyimpanan progres.
-- Aset karakter, animasi, audio, dan ekspor Android/Web.
+## Status pengembangan
+Ini adalah **prototipe browser single-player**. Nomor ruangan dan pola teka-teki sudah bervariasi, tetapi belum menjadi 50 level dengan desain unik. Multiplayer daring hingga 8 pemain, akun email, sinkronisasi cloud, chat, aset final, dan sistem kerja sama jaringan belum tersedia.
 
-Fitur rencana belum diimplementasikan pada prototipe ini.
+## Struktur
+- `index.html` — game browser mandiri.
+- `project.godot`, `scenes/`, `scripts/` — eksperimen Godot awal yang dipertahankan sebagai arsip pengembangan.
