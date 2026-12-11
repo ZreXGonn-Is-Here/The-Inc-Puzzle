@@ -97,6 +97,7 @@ const B=[
 const duration={Mudah:1200,Normal:900,Sulit:600,Insane:420,Hell:300};
 let state='menu',diff='Normal',time=900,order=[],idx=0,biome=0,player,camera={x:0,y:0},walls=[],decor=[],items=[],switches=[],ghost,exit,sequence=[],seqAt=0,move={},keys={},last=0,scareCd=0,scareTimer=0,toastT=0,sound=true,audio=null,particles=[];
 function rand(n){let x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+function fmt(seconds){seconds=Math.max(0,Math.ceil(seconds));return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')}
 function say(t){$('toast').textContent=t;$('toast').classList.add('show');toastT=2.5}
 function beep(f=330,d=.1){if(!sound)return;try{audio??=new(window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),a=audio.createGain();o.type='sine';o.frequency.value=f;a.gain.setValueAtTime(.04,audio.currentTime);a.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(a);a.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 function obstacle(x,y,w,h,t){walls.push({x,y,w,h,t})}
@@ -104,7 +105,7 @@ function start(fresh=true,shared=null){
  try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
  if(fresh){order=Array.isArray(shared)&&shared.length===10?shared.slice():[1,2,3,4,5,6,7,8,9,10];if(!(Array.isArray(shared)&&shared.length===10)){for(let i=9;i>0;i--){let j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}}idx=0;time=duration[diff]}
  else {let s;try{s=JSON.parse(localStorage.getItem('incpuzzle_save')||'null')}catch(e){}if(s?.order?.length===10){order=s.order;idx=s.idx;diff=s.diff;time=s.time}else return start(true)}
- ['menuScreen','pauseScreen','finishScreen'].forEach(id=>$(id).style.display='none');$('hud').style.display='flex';$('objective').style.display='block';$('controls').style.display='flex';state='play';load();last=performance.now();
+ ['menuScreen','pauseScreen','finishScreen'].forEach(id=>$(id).style.display='none');$('hud').style.display='flex';$('objective').style.display='block';$('controls').style.display='flex';state='play';load();$('timeText').textContent=fmt(time);last=performance.now();
 }
 function load(){
  biome=order[idx]-1;walls=[];decor=[];items=[];switches=[];particles=[];seqAt=0;let pal=B[biome];
@@ -167,7 +168,7 @@ function draw(){
 function finish(win){state='finish';$('finishScreen').style.display='grid';$('hud').style.display='none';$('controls').style.display='none';$('objective').style.display='none';$('finishEyebrow').textContent=win?'PETUALANGAN TAMAT':'WAKTU HABIS';$('finishTitle').textContent=win?'KAMU BERHASIL!':'COBA LAGI';$('finishText').textContent=win?'Sepuluh biome The Inc Puzzle berhasil dilewati.':'Kamu mencapai biome '+(idx+1)+' dari 10.';$('nextBtn').textContent=win?'MAIN LAGI':'ULANGI';if(win)try{localStorage.removeItem('incpuzzle_save')}catch(e){}}
 function pause(){if(state!=='play')return;state='pause';$('pauseScreen').style.display='grid';$('controls').style.display='none'}
 function resume(){if(state!=='pause')return;state='play';$('pauseScreen').style.display='none';$('controls').style.display='flex';last=performance.now()}
-function loop(now){let dt=Math.min((now-last)/1000||0,.033);last=now;if(state==='play')update(dt);draw();requestAnimationFrame(loop)}
+function loop(now){let dt=Math.min((now-last)/1000||0,.033);last=now;try{if(state==='play')update(dt);draw()}catch(err){console.error('The Inc Puzzle runtime error:',err);state='error';$('objective').textContent='Terjadi kesalahan permainan. Muat ulang halaman untuk mencoba lagi.';$('controls').style.display='none';$('toast').textContent='Game error: '+(err&&err.message?err.message:'kesalahan tidak diketahui');$('toast').classList.add('show')}finally{requestAnimationFrame(loop)}}
 $('difficulty').addEventListener('click',e=>{let b=e.target.closest('[data-diff]');if(!b)return;diff=b.dataset.diff;document.querySelectorAll('.diff').forEach(x=>x.classList.toggle('active',x===b))});
 $('startBtn').onclick=()=>start(true);$('continueBtn').onclick=()=>start(false);$('resumeBtn').onclick=resume;$('restartBtn').onclick=()=>start(true);$('menuBtn').onclick=()=>{state='menu';$('pauseScreen').style.display='none';$('menuScreen').style.display='grid';$('controls').style.display='none';$('hud').style.display='none';$('objective').style.display='none'};$('finishMenuBtn').onclick=()=>{$('finishScreen').style.display='none';$('menuScreen').style.display='grid';state='menu'};$('nextBtn').onclick=()=>start(true);
 $('howBtn').onclick=()=>say('WASD / tombol arah untuk bergerak. Dekati objek lalu tekan E / AKSI. Hindari penjaga.');$('soundBtn').onclick=()=>{sound=!sound;$('soundBtn').textContent='♫ SUARA: '+(sound?'ON':'OFF');beep(400,.1)};$('pauseGameBtn').onclick=pause;$('gameChatBtn').onclick=()=>$('multiScreen').style.display='grid';
