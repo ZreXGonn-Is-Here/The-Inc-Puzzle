@@ -3,7 +3,7 @@
     "rooms": {
       "$roomId": {
         ".read": "auth != null",
-        ".write": "auth != null && (!data.exists() || (data.child('players').child(auth.uid).exists() && newData.child('players').numChildren() <= 8))",
+        ".write": "auth != null && (!data.exists() || (newData.child('players').child(auth.uid).exists() && newData.child('players').numChildren() <= 8))",
         "players": {
           ".validate": "newData.hasChildren() && newData.numChildren() <= 8",
           "$uid": {
