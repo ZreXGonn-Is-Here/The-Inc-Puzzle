@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101522">
-<meta name="description" content="MAZE 50 — petualangan teka-teki platformer." />
-<title>MAZE 50 — Pecahkan. Jelajahi. Bertahan.</title>
+<meta name="description" content="The Inc Puzzle — top-down horror puzzle adventure." />
+<title>The Inc Puzzle — Explore. Solve. Survive.</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
 :root{--bg:#101522;--panel:#1b2638;--panel2:#24334a;--ink:#f2f3ee;--muted:#aab6c8;--gold:#f4c86a;--mint:#8bd7b2;--line:#ffffff18}
@@ -48,7 +48,7 @@ h1 span{color:var(--gold)}.sub{color:var(--muted);font-size:14px;line-height:1.6
 @media (orientation:portrait) and (max-width:900px){#rotateNotice{display:grid!important}}
 #rotateNotice{display:none;position:fixed;inset:0;z-index:1000;background:#101522;color:#f2f3ee;place-items:center;text-align:center;padding:28px}
 .rotate-card{max-width:340px}.rotate-icon{font-size:56px;color:#f4c86a;display:block;margin-bottom:14px}
-#multiScreen{display:none;position:absolute;inset:0;z-index:8;background:#101522f2;overflow:auto;padding:14px;place-items:center}
+#jumpscare{display:none;position:absolute;inset:0;z-index:30;background:#080609;align-items:center;justify-content:center;flex-direction:column;gap:24px;color:#f3dede;font:900 clamp(20px,5vw,42px) "Space Grotesk";letter-spacing:.15em}#jumpscare.active{display:flex;animation:scareflash .12s steps(2) 5}.scare-face{width:min(48vw,330px);aspect-ratio:1;border-radius:48% 48% 42% 42%;background:radial-gradient(circle at 50% 35%,#d7d5c9,#68706d 55%,#161b20 75%);position:relative;box-shadow:0 0 80px #b9d4cf55}.scare-face i{position:absolute;top:34%;width:17%;height:22%;background:#050609;border-radius:50%;box-shadow:0 0 18px #f8eeee}.scare-face i:first-child{left:22%}.scare-face i:nth-child(2){right:22%}.scare-face b{position:absolute;left:37%;top:63%;width:26%;height:25%;background:#09080b;border-radius:50% 50% 45% 45%}@keyframes scareflash{0%,100%{filter:brightness(1)}50%{filter:brightness(2.2)}}#multiScreen{display:none;position:absolute;inset:0;z-index:8;background:#101522f2;overflow:auto;padding:14px;place-items:center}
 .multi-panel{width:min(900px,100%);max-height:100%;overflow:auto;background:#1b2638;border:1px solid #ffffff24;border-radius:18px;padding:20px}
 .multi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .multi-card{background:#111c2d;border:1px solid #ffffff18;border-radius:12px;padding:14px;min-width:0}
@@ -66,17 +66,17 @@ h1 span{color:var(--gold)}.sub{color:var(--muted);font-size:14px;line-height:1.6
 </head>
 <body>
 <div id="app">
-<header class="topbar"><div class="brand"><div class="brand-mark">✦</div><span>MAZE <span style="color:var(--gold)">50</span></span></div><div class="top-actions"><button class="secondary" id="openMultiTopBtn">MULTI</button><span class="pill" id="bestPill">REKOR: —</span><button class="secondary" id="soundBtn">♫ SUARA: ON</button></div></header>
+<header class="topbar"><div class="brand"><div class="brand-mark">✦</div><span>THE <span style="color:var(--gold)">INC</span> PUZZLE</span></div><div class="top-actions"><button class="secondary" id="openMultiTopBtn">MULTI</button><span class="pill" id="bestPill">REKOR: —</span><button class="secondary" id="soundBtn">♫ SUARA: ON</button></div></header>
 <main><div id="gameWrap">
 <canvas id="game" width="960" height="540" aria-label="Permainan MAZE 50"></canvas>
-<div class="hud" id="hud" style="display:none"><div class="hudgroup"><div class="hudbox"><small>RUANGAN</small><strong id="roomText">01 / 50</strong></div><div class="hudbox"><small>TINGKAT</small><strong id="diffText">NORMAL</strong></div></div><div class="hudbox"><small>WAKTU</small><strong id="timeText">15:00</strong></div></div>
-<div id="objective" style="display:none">Cari jalan keluar.</div><div id="toast"></div>
-<div class="controlbar" id="controls" style="display:none"><div class="pad"><button class="ctrl" data-hold="left">◀</button><button class="ctrl" data-hold="right">▶</button></div><div class="actions"><button class="ctrl action" data-action="jump">LOMPAT</button><button class="ctrl action" data-action="interact">AKSI</button><button class="ctrl action" data-action="stone">BATU</button></div></div>
-<div id="menuScreen" class="screen"><div class="panel"><div class="eyebrow">PETUALANGAN TEKA-TEKI</div><h1>MAZE <span>50</span></h1><p class="sub">Lima puluh ruangan. Setiap pintu menyimpan teka-teki. Temukan petunjuk, gunakan akal, dan terus maju.</p><div class="eyebrow">PILIH TINGKAT KESULITAN</div><div class="difficulty" id="difficulty"><button class="diff" data-diff="Mudah">MUDAH</button><button class="diff active" data-diff="Normal">NORMAL</button><button class="diff" data-diff="Sulit">SULIT</button><button class="diff" data-diff="Insane">INSANE</button><button class="diff" data-diff="Hell">HELL</button></div><button class="primary" id="startBtn">MAIN SOLO ↗</button><button class="primary" id="openMultiBtn" style="margin-top:9px;background:linear-gradient(100deg,#8bd7b2,#63b9a0)">MULTIPLAYER • BUAT / GABUNG RUANG</button><div class="menu-foot"><button class="secondary" id="howBtn">CARA BERMAIN</button><button class="secondary" id="continueBtn">LANJUTKAN</button></div><p style="font-size:10px;color:#8190a5;margin:18px 0 0">PROTOTIPE WEB • PROGRES TERSIMPAN DI PERANGKAT</p></div></div>
+<div class="hud" id="hud" style="display:none"><div class="hudgroup"><div class="hudbox"><small>BIOME</small><strong id="roomText">01 / 10</strong></div><div class="hudbox"><small>TINGKAT</small><strong id="diffText">NORMAL</strong></div></div><div class="hudbox"><small>WAKTU</small><strong id="timeText">15:00</strong></div></div>
+<div id="objective" style="display:none">Cari jalan keluar.</div><div id="toast"></div><div id="jumpscare"><div class="scare-face"><i></i><i></i><b></b></div><strong>IA MENEMUKANMU</strong></div>
+<div class="controlbar" id="controls" style="display:none"><div class="pad" style="display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,40px);gap:4px"><span></span><button class="ctrl" data-hold="up">▲</button><span></span><button class="ctrl" data-hold="left">◀</button><button class="ctrl" data-hold="down">▼</button><button class="ctrl" data-hold="right">▶</button></div><div class="actions"><button class="ctrl action" data-action="interact">AKSI / E</button><button class="ctrl action" id="gameChatBtn">CHAT</button><button class="ctrl action" id="pauseGameBtn">JEDA</button></div></div>
+<div id="menuScreen" class="screen"><div class="panel"><div class="eyebrow">PETUALANGAN TEKA-TEKI</div><h1>THE INC <span>PUZZLE</span></h1><p class="sub">Sepuluh biome luas. Petunjuk tersembunyi. Sesuatu mengawasimu dari kegelapan.</p><div class="eyebrow">PILIH TINGKAT KESULITAN</div><div class="difficulty" id="difficulty"><button class="diff" data-diff="Mudah">MUDAH</button><button class="diff active" data-diff="Normal">NORMAL</button><button class="diff" data-diff="Sulit">SULIT</button><button class="diff" data-diff="Insane">INSANE</button><button class="diff" data-diff="Hell">HELL</button></div><button class="primary" id="startBtn">MAIN SOLO ↗</button><button class="primary" id="openMultiBtn" style="margin-top:9px;background:linear-gradient(100deg,#8bd7b2,#63b9a0)">MULTIPLAYER • BUAT / GABUNG RUANG</button><div class="menu-foot"><button class="secondary" id="howBtn">CARA BERMAIN</button><button class="secondary" id="continueBtn">LANJUTKAN</button></div><p style="font-size:10px;color:#8190a5;margin:18px 0 0">TOP-DOWN HORROR PUZZLE • 10 BIOME</p></div></div>
 <div id="multiScreen"><div class="multi-panel">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div class="eyebrow">MODE KERJA SAMA</div><h2 style="margin:6px 0 12px;font-family:'Space Grotesk'">MULTIPLAYER</h2></div><button class="secondary" id="closeMultiBtn">TUTUP ✕</button></div>
 <div class="multi-grid">
-<section class="multi-card"><h3 style="margin-top:0">Akun pemain</h3><label>Nama pemain</label><input class="multi-input" id="mpName" maxlength="18" placeholder="Nama panggilan"><label>Email</label><input class="multi-input" id="mpEmail" type="email" placeholder="email@example.com"><label>Kata sandi</label><input class="multi-input" id="mpPassword" type="password" minlength="6" placeholder="Minimal 6 karakter"><button class="multi-btn" id="mpRegister">DAFTAR</button><button class="multi-btn alt" id="mpLogin">MASUK</button><button class="multi-btn alt" id="mpLogout">KELUAR AKUN</button><div class="multi-status" id="authStatus">Belum masuk.</div></section>
+<section class="multi-card"><h3 style="margin-top:0">Akun pemain</h3><label>Nama pemain</label><input class="multi-input" id="mpName" maxlength="18" placeholder="Nama panggilan"><label>Email</label><input class="multi-input" id="mpEmail" type="email" placeholder="email@example.com"><label>Kata sandi</label><input class="multi-input" id="mpPassword" type="password" minlength="6" placeholder="Minimal 6 karakter"><button class="multi-btn" id="mpRegister">DAFTAR</button><button class="multi-btn alt" id="mpGoogle">MASUK DENGAN GOOGLE</button><button class="multi-btn alt" id="mpLogin">MASUK</button><button class="multi-btn alt" id="mpLogout">KELUAR AKUN</button><div class="multi-status" id="authStatus">Belum masuk.</div></section>
 <section class="multi-card"><h3 style="margin-top:0">Ruang permainan</h3><button class="multi-btn" id="mpCreate">＋ BUAT RUANG</button><label>Masukkan Room ID</label><input class="multi-input" id="mpRoomId" maxlength="6" placeholder="Contoh: A7K2Q9" style="text-transform:uppercase"><button class="multi-btn alt" id="mpJoin">GABUNG RUANG</button><div class="multi-status" id="roomStatus">Masuk akun untuk membuat atau bergabung.</div><div style="font-size:11px;color:#aab6c8;margin:10px 0">ROOM ID: <strong id="activeRoom">—</strong> • PEMAIN: <strong id="playerCount">0/8</strong></div><div id="playerList"></div><button class="multi-btn" id="mpPlay" disabled>MULAI BERMAIN</button><button class="multi-btn alt" id="mpLeave">KELUAR RUANG</button></section>
 <section class="multi-card" style="grid-column:1/-1"><h3 style="margin-top:0">Chat ruang</h3><div id="chatLog"></div><div style="display:flex;gap:6px;margin-top:8px"><input class="multi-input" id="chatInput" maxlength="180" placeholder="Tulis pesan..." style="margin:0"><button class="multi-btn" id="chatSend">KIRIM</button></div></section>
 </div><p style="font-size:10px;color:#8294aa;margin-bottom:0">Multiplayer memerlukan konfigurasi Firebase milik pemilik game. Jangan masukkan kata sandi akun lain.</p>
@@ -89,95 +89,93 @@ h1 span{color:var(--gold)}.sub{color:var(--muted);font-size:14px;line-height:1.6
 <script>
 (()=>{
 'use strict';
-const $=id=>document.getElementById(id), canvas=$('game'),ctx=canvas.getContext('2d');
-const W=960,H=540,ground=465;
-let state='menu',difficulty='Normal',timeLimit=900,timeLeft=900,roomOrder=[],roomIndex=0,roomNo=1,player,platforms=[],crystals=[],switches=[],stones=[],goal,particles=[],cameraShake=0,toastTimer=0,soundOn=true,audioCtx=null,lastTime=0;
-let roomType=0,roomSolved=false,move={left:false,right:false},keys={},lastSave=null,sunOrb=null;
-const durations={Mudah:1200,Normal:900,Sulit:600,Insane:300,Hell:60};
-const colors=['#9bd7bb','#f4c86a','#b6a0ec','#7ec8e8','#f09e91'];
-const rand=(seed)=>{let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x)};
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function beep(freq=440,dur=.08,type='sine'){if(!soundOn)return;try{audioCtx??=new(window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.045,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}catch(e){}}
-function showToast(t){let el=$('toast');el.textContent=t;el.classList.add('show');toastTimer=2.1}
-function fmt(t){let s=Math.max(0,Math.ceil(t));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
-function best(){try{return Number(localStorage.getItem('maze50_best_'+difficulty)||0)}catch(e){return 0}}
-function save(){try{localStorage.setItem('maze50_save',JSON.stringify({difficulty,roomOrder,roomIndex,timeLeft}))}catch(e){}}
-function updateBest(){let n=Math.min(50,roomIndex+1),b=best();if(n>b){try{localStorage.setItem('maze50_best_'+difficulty,String(n))}catch(e){}}$('bestPill').textContent='REKOR: '+Math.max(best(),n)+'/50'}
-function start(newRun=true,sharedOrder=null){try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}difficulty=difficulty||'Normal';timeLimit=durations[difficulty];if(newRun){roomOrder=Array.isArray(sharedOrder)&&sharedOrder.length===50?sharedOrder.slice():Array.from({length:50},(_,i)=>i+1);if(!(Array.isArray(sharedOrder)&&sharedOrder.length===50)){for(let i=49;i>0;i--){let j=Math.floor(Math.random()*(i+1));[roomOrder[i],roomOrder[j]]=[roomOrder[j],roomOrder[i]]}}roomIndex=0;timeLeft=timeLimit}else{let s;try{s=JSON.parse(localStorage.getItem('maze50_save')||'null')}catch(e){}if(s&&s.roomOrder?.length===50){difficulty=s.difficulty;timeLimit=durations[difficulty];roomOrder=s.roomOrder;roomIndex=clamp(s.roomIndex,0,49);timeLeft=s.timeLeft||timeLimit}else{return start(true)}}
-$('menuScreen').style.display='none';$('pauseScreen').style.display='none';$('finishScreen').style.display='none';$('hud').style.display='flex';$('objective').style.display='block';$('controls').style.display='flex';$('diffText').textContent=difficulty.toUpperCase();state='play';loadRoom();lastTime=performance.now()}
-function loadRoom(){roomNo=roomOrder[roomIndex];roomType=(roomNo-1)%6;roomSolved=false;player={x:75,y:ground-42,vx:0,vy:0,w:28,h:42,onGround:false,face:1,stones:15,invuln:0};platforms=[{x:0,y:ground,w:W,h:100},{x:160+rand(roomNo)*55,y:365,w:175,h:18},{x:405+rand(roomNo+4)*55,y:300,w:175,h:18},{x:680+rand(roomNo+8)*55,y:365,w:175,h:18}];crystals=[];switches=[];stones=[];particles=[];
-let count=2+Math.floor(rand(roomNo+20)*3);
-if(roomType===0){$('objective').textContent='TEKA-TEKI • Temukan '+count+' pecahan cahaya.';const spots=[{x:platforms[1].x+platforms[1].w/2,y:platforms[1].y-42},{x:platforms[2].x+platforms[2].w/2,y:platforms[2].y-42},{x:platforms[3].x+platforms[3].w/2,y:platforms[3].y-42},{x:530,y:ground-38}];for(let i=0;i<count;i++)crystals.push({...spots[i],r:10,got:false})}
-if(roomType===1){$('objective').textContent='TEKA-TEKI • Aktifkan kedua segel.';switches=[{x:250,y:ground-18,on:false},{x:730,y:ground-18,on:false}]}
-if(roomType===2){$('objective').textContent='TEKA-TEKI • Letakkan batu di atas pelat.';goal={x:735,y:ground-8,w:72,h:10,pressed:false};stones=[{x:280,y:ground-18,r:13,held:false,placed:false}]}
-if(roomType===3){$('objective').textContent='TEKA-TEKI • Kumpulkan kunci dan buka gerbang.';crystals=[{x:280,y:330,r:12,got:false,key:true}];switches=[{x:640,y:ground-18,on:false}]}
-if(roomType===4){$('objective').textContent='TEKA-TEKI • Aktifkan tiga katup air.';switches=[{x:205,y:ground-18,on:false},{x:470,y:ground-18,on:false},{x:745,y:ground-18,on:false}]}
-if(roomType===5){$('objective').textContent='TEKA-TEKI • Pindahkan matahari ke altar cahaya.';sunOrb={x:235,y:ground-95,carried:false,placed:false};}
-goal??={x:860,y:ground-55,w:52,h:55};goal.x=860;goal.y=ground-55;goal.w=52;goal.h=55;goal.open=false;
-$('roomText').textContent=String(roomIndex+1).padStart(2,'0')+' / 50';$('timeText').textContent=fmt(timeLeft);$('objective').textContent=$('objective').textContent;$('bestPill').textContent='REKOR: '+best()+'/50';save();draw()}
-function objectiveDone(){if(roomType===0)return crystals.every(c=>c.got);if(roomType===1)return switches.every(s=>s.on);if(roomType===2)return goal.pressed;if(roomType===3)return crystals.every(c=>c.got)&&switches.every(s=>s.on);if(roomType===4)return switches.length===3&&switches.every(s=>s.on);if(roomType===5)return !!sunOrb?.placed;return false}
-function interact(){if(state!=='play')return;let p=player;
-for(let s of switches){if(!s.on&&Math.hypot(p.x-s.x,p.y-s.y)<72){s.on=true;burst(s.x,s.y,colors[roomType]);beep(650,.15);showToast('Segel berhasil diaktifkan!');}}
-if(roomType===2&&stones.length){let st=stones[0];if(!st.placed&&Math.hypot(p.x-st.x,p.y-st.y)<65){st.held=!st.held;showToast(st.held?'Batu diangkat. Dekati pelat!':'Batu diletakkan.');beep(300,.08)}}
-if(roomType===2&&stones[0]?.held){stones[0].x=p.x+p.face*28;stones[0].y=p.y-8}
-if(roomType===2&&stones[0]&&!stones[0].held&&!stones[0].placed&&Math.abs(stones[0].x-(goal.x+goal.w/2))<45){stones[0].placed=true;goal.pressed=true;burst(goal.x+35,goal.y,colors[1]);showToast('Pelat tekanan aktif!')}
-if(roomType===3&&crystals[0]?.got&&switches[0]?.on)showToast('Kunci dan segel lengkap. Gerbang terbuka!');
-if(roomType===5&&sunOrb&&!sunOrb.placed&&Math.hypot(p.x-sunOrb.x,p.y-sunOrb.y)<105){sunOrb.carried=!sunOrb.carried;if(!sunOrb.carried){sunOrb.x=p.x+p.face*30;sunOrb.y=p.y-58;}showToast(sunOrb.carried?'Matahari diangkat. Bawa ke altar!':'Matahari diletakkan.');beep(480,.12)}
-if(objectiveDone()){goal.open=true;showToast('JALAN KELUAR TERBUKA!');}
-if(goal.open&&p.x>goal.x-24){nextRoom()}
+const $=id=>document.getElementById(id),c=$('game'),g=c.getContext('2d'),W=960,H=540,WW=2400,WH=1800;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const B=[
+['HUTAN BERKABUT','#263b32','#9dc9a0'],['DESA TERLANTAR','#403a32','#d0a978'],['DANAU MATI','#243c43','#83c7c4'],['PEMAKAMAN TUA','#343442','#b6a8d7'],['HUTAN MERAH','#482c31','#e29b83'],['TAMBANG BAWAH TANAH','#393832','#d4bd83'],['RERUNTUHAN KUNO','#3b3b32','#d2c28a'],['RAWA HITAM','#263a35','#9bc5a2'],['PEGUNUNGAN BEKU','#293c4b','#9fd8e8'],['DIMENSI TERLARANG','#30283e','#c2a0ed']
+];
+const duration={Mudah:1200,Normal:900,Sulit:600,Insane:420,Hell:300};
+let state='menu',diff='Normal',time=900,order=[],idx=0,biome=0,player,camera={x:0,y:0},walls=[],decor=[],items=[],switches=[],ghost,exit,sequence=[],seqAt=0,move={},keys={},last=0,scareCd=0,scareTimer=0,toastT=0,sound=true,audio=null,particles=[];
+function rand(n){let x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+function say(t){$('toast').textContent=t;$('toast').classList.add('show');toastT=2.5}
+function beep(f=330,d=.1){if(!sound)return;try{audio??=new(window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),a=audio.createGain();o.type='sine';o.frequency.value=f;a.gain.setValueAtTime(.04,audio.currentTime);a.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(a);a.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function obstacle(x,y,w,h,t){walls.push({x,y,w,h,t})}
+function start(fresh=true,shared=null){
+ try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+ if(fresh){order=Array.isArray(shared)&&shared.length===10?shared.slice():[1,2,3,4,5,6,7,8,9,10];if(!(Array.isArray(shared)&&shared.length===10)){for(let i=9;i>0;i--){let j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}}idx=0;time=duration[diff]}
+ else {let s;try{s=JSON.parse(localStorage.getItem('incpuzzle_save')||'null')}catch(e){}if(s?.order?.length===10){order=s.order;idx=s.idx;diff=s.diff;time=s.time}else return start(true)}
+ ['menuScreen','pauseScreen','finishScreen'].forEach(id=>$(id).style.display='none');$('hud').style.display='flex';$('objective').style.display='block';$('controls').style.display='flex';state='play';load();last=performance.now();
 }
-function nextRoom(){updateBest();roomIndex++;if(roomIndex>=50){finish(true);return}timeLeft=Math.max(1,timeLeft);beep(880,.22);loadRoom();showToast('Ruangan '+(roomIndex+1)+' dimulai!')}
-function finish(win){state='finish';$('finishScreen').style.display='grid';$('hud').style.display='none';$('controls').style.display='none';$('objective').style.display='none';if(win){$('finishEyebrow').textContent='PETUALANGAN TAMAT';$('finishTitle').textContent='KAMU BERHASIL!';$('finishText').textContent='Lima puluh ruangan berhasil kamu taklukkan. Waktu tersisa: '+fmt(timeLeft)+'.';$('nextBtn').textContent='MAIN LAGI ↗';try{localStorage.removeItem('maze50_save')}catch(e){}updateBest()}else{$('finishEyebrow').textContent='WAKTU HABIS';$('finishTitle').textContent='COBA LAGI';$('finishText').textContent='Kamu mencapai ruangan '+(roomIndex+1)+' dari 50. Atur strategi dan coba lagi.';$('nextBtn').textContent='ULANGI DARI AWAL ↗'}}
-function burst(x,y,color){for(let i=0;i<18;i++){let a=rand(i+x+y)*Math.PI*2,s=35+rand(i+y)*100;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.7,max:.7,color})}}
-function update(dt){if(state!=='play')return;timeLeft-=dt;if(timeLeft<=0){timeLeft=0;$('timeText').textContent='00:00';finish(false);return}$('timeText').textContent=fmt(timeLeft);
-let p=player;let axis=(move.right||keys.ArrowRight||keys.KeyD?1:0)-(move.left||keys.ArrowLeft||keys.KeyA?1:0);p.vx=axis*235;if(axis)p.face=axis;p.vy+=1250*dt;p.x=clamp(p.x+p.vx*dt,15,W-15);let oldY=p.y;p.y+=p.vy*dt;p.onGround=false;
-for(let pl of platforms){let feet=p.y+p.h/2;if(p.vy>=0&&oldY+p.h/2<=pl.y+8&&feet>=pl.y&&p.x+p.w/2>pl.x&&p.x-p.w/2<pl.x+pl.w){p.y=pl.y-p.h/2;p.vy=0;p.onGround=true}}
-if(p.y>H+60){p.x=75;p.y=ground-42;p.vy=0;showToast('Coba lagi!');}
-for(let c of crystals){if(!c.got&&Math.hypot(p.x-c.x,p.y-c.y)<28){c.got=true;burst(c.x,c.y,colors[1]);beep(760,.12);showToast(c.key?'Kunci gerbang ditemukan!':'Pecahan cahaya didapat!')}}
-for(let s of stones){if(s.held){s.x=p.x+p.face*29;s.y=p.y-8}}
-if(roomType===2&&stones[0]&&!stones[0].held&&!stones[0].placed){let st=stones[0];if(Math.abs(st.x-(goal.x+goal.w/2))<34){st.placed=true;goal.pressed=true;showToast('Pelat tekanan aktif!');burst(st.x,st.y,colors[1])}}
-if(roomType===5&&sunOrb?.carried){sunOrb.x=p.x+p.face*30;sunOrb.y=p.y-58;}
-if(roomType===5&&sunOrb&&!sunOrb.carried&&!sunOrb.placed&&Math.abs(sunOrb.x-720)<38&&Math.abs(sunOrb.y-(ground-112))<85){sunOrb.placed=true;showToast('Altar cahaya menyala!');burst(720,ground-112,'#ffe89a');beep(820,.2)}
-if(objectiveDone())goal.open=true;
-if(goal.open&&p.x>goal.x-20&&p.y>goal.y-15&&p.y<ground+10)nextRoom();
-for(let q of particles){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.97;q.vy+=100*dt}particles=particles.filter(q=>q.life>0);
-if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').classList.remove('show')}
+function load(){
+ biome=order[idx]-1;walls=[];decor=[];items=[];switches=[];particles=[];seqAt=0;let pal=B[biome];
+ player={x:150,y:WH-180,size:28,dir:'down',speed:190,inv:2};exit={x:WW-180,y:WH-180,w:72,h:90,open:false};
+ obstacle(0,0,WW,40,'wall');obstacle(0,WH-40,WW,40,'wall');obstacle(0,0,40,WH,'wall');obstacle(WW-40,0,40,WH,'wall');
+ if([1,3,5,6,9].includes(biome)){[[400,260,240,190],[1120,280,270,210],[1720,1080,300,230]].forEach(h=>{decor.push({type:'house',x:h[0],y:h[1],w:h[2],h:h[3]});obstacle(h[0],h[1],h[2],h[3],'house')})}
+ for(let i=0;i<125;i++){let x=100+rand(i*13+biome*91)*(WW-200),y=100+rand(i*19+biome*43)*(WH-200);if(D({x,y},player)<220||D({x,y},exit)<150)continue;if(i%7===0){let w=32+rand(i+8)*25,h=25+rand(i+9)*20;decor.push({type:'rock',x,y,w,h});obstacle(x-w/2,y-h/2,w,h,'rock')}else{let r=20+rand(i+3)*15;decor.push({type:'tree',x,y,r});obstacle(x-r*.55,y-r*.45,r*1.1,r*.9,'tree')}}
+ let pos;
+ if(biome===0){pos=[[500,520],[1200,1320],[1880,500]];pos.forEach((p,i)=>items.push({type:'rune',x:p[0],y:p[1],id:i,done:false}))}
+ if(biome===1){pos=[[700,1420],[1210,900],[1900,420]];pos.forEach((p,i)=>switches.push({type:'generator',x:p[0],y:p[1],id:i,on:false}));sequence=[0,2,1]}
+ if(biome===2){items.push({type:'stone',x:620,y:1180,held:false});switches.push({type:'plate',x:1800,y:560,on:false})}
+ if(biome===3){items.push({type:'key',x:1810,y:360,done:false});switches.push({type:'tomb',x:1930,y:1450,on:false})}
+ if(biome===4){pos=[[550,420],[1150,1480],[1850,500],[1930,1260]];pos.forEach((p,i)=>switches.push({type:'totem',x:p[0],y:p[1],id:i,on:false}))}
+ if(biome===5){pos=[[600,1500],[1200,900],[1850,400]];pos.forEach((p,i)=>switches.push({type:'lever',x:p[0],y:p[1],id:i,on:false}))}
+ if(biome===6){pos=[[580,500],[1200,1380],[1870,520]];pos.forEach((p,i)=>items.push({type:'altar',x:p[0],y:p[1],id:i,done:false}))}
+ if(biome===7){pos=[[520,1360],[1030,460],[1650,1280],[1940,520]];pos.forEach((p,i)=>switches.push({type:'torch',x:p[0],y:p[1],id:i,on:false}));sequence=[2,0,3,1]}
+ if(biome===8){pos=[[620,500],[1210,1400],[1900,620]];pos.forEach((p,i)=>switches.push({type:'crystal',x:p[0],y:p[1],id:i,on:false}));sequence=[1,2,0]}
+ if(biome===9){pos=[[560,460],[1130,1380],[1800,470],[1900,1370]];pos.forEach((p,i)=>switches.push({type:'seal',x:p[0],y:p[1],id:i,on:false}))}
+ ghost={x:WW*.55,y:WH*.5,speed:biome>6?88:66};camera={x:0,y:WH-H};
+ $('roomText').textContent=(idx+1)+' / 10';$('diffText').textContent=diff.toUpperCase();$('objective').textContent=pal[0]+' — '+(['Temukan tiga lambang.','Nyalakan generator sesuai urutan.','Bawa batu ke pelat tekanan.','Cari kunci makam.','Aktifkan empat totem.','Temukan tiga tuas tambang.','Bangunkan tiga altar batu.','Nyalakan obor sesuai urutan.','Aktifkan kristal sesuai petunjuk.','Pecahkan empat segel.'][biome]);
+ try{localStorage.setItem('incpuzzle_save',JSON.stringify({order,idx,diff,time}))}catch(e){}
 }
-function draw(){let g=ctx;g.clearRect(0,0,W,H);let sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#1b3047');sky.addColorStop(.7,'#253d50');sky.addColorStop(1,'#172a38');g.fillStyle=sky;g.fillRect(0,0,W,H);
-let seed=roomNo||1;for(let i=0;i<9;i++){let x=(i*137+(seed*29)%120)-30,y=70+rand(i+seed)*135;g.fillStyle='#d9e4d51a';g.beginPath();g.arc(x,y,25+rand(i+4)*35,0,Math.PI*2);g.fill()}
-g.fillStyle='#e9c77c';g.globalAlpha=.75;g.beginPath();g.arc(790,105,35,0,Math.PI*2);g.fill();g.globalAlpha=1;
-for(let i=0;i<5;i++){let x=i*220-40;g.fillStyle=i%2?'#1b3540':'#203b45';g.beginPath();g.moveTo(x,ground);g.lineTo(x+100,220+rand(i+seed)*70);g.lineTo(x+220,ground);g.fill()}
-for(let pl of platforms){g.fillStyle='#425c58';g.fillRect(pl.x,pl.y,pl.w,pl.h);g.fillStyle='#92b38c';g.fillRect(pl.x,pl.y,pl.w,5);for(let x=pl.x+12;x<pl.x+pl.w;x+=28){g.fillStyle='#ffffff10';g.fillRect(x,pl.y+7,12,2)}}
-g.fillStyle='#6c8067';g.fillRect(0,ground,W,H-ground);g.fillStyle='#a6b77b';g.fillRect(0,ground,W,7);for(let x=0;x<W;x+=30){g.fillStyle='#344e42';g.fillRect(x,ground+25+(x%3)*7,14,3)}
-for(let c of crystals)if(!c.got){g.save();g.translate(c.x,c.y);g.rotate(performance.now()/900);g.shadowBlur=18;g.shadowColor='#f4c86a';g.fillStyle='#f4c86a';g.beginPath();g.moveTo(0,-13);g.lineTo(10,0);g.lineTo(0,13);g.lineTo(-10,0);g.closePath();g.fill();g.restore()}
-for(let s of switches){g.fillStyle=s.on?'#8bd7b2':'#b66c62';g.fillRect(s.x-18,s.y-15,36,18);g.fillStyle=s.on?'#d8ffe9':'#f1c7a8';g.beginPath();g.arc(s.x,s.y-20,7,0,Math.PI*2);g.fill();if(!s.on){g.fillStyle='#fff';g.font='12px sans-serif';g.fillText('E',s.x-4,s.y-39)}}
-if(goal&&roomType===2){g.fillStyle=goal.pressed?'#8bd7b2':'#b66c62';g.fillRect(goal.x,goal.y,goal.w,goal.h);g.fillStyle='#f5d27d';g.fillRect(goal.x+5,goal.y-5,goal.w-10,5)}
-if(roomType===5){g.fillStyle='#6b8291';g.fillRect(695,ground-118,50,12);g.fillStyle='#f5d77e';g.fillRect(704,ground-125,32,7);g.fillStyle='#fff1a8';g.font='bold 11px sans-serif';g.fillText('ALTAR',700,ground-135);if(sunOrb){g.save();g.shadowBlur=24;g.shadowColor='#ffe58b';g.fillStyle=sunOrb.placed?'#fff8c9':'#f4c86a';g.beginPath();g.arc(sunOrb.x,sunOrb.y,sunOrb.placed?15:12,0,Math.PI*2);g.fill();g.strokeStyle='#fff1b2';g.lineWidth=3;g.beginPath();g.arc(sunOrb.x,sunOrb.y,20+Math.sin(performance.now()/180)*3,0,Math.PI*2);g.stroke();g.restore()}}
-for(let st of stones){if(!st.held&&!st.placed){g.fillStyle='#aab6c8';g.beginPath();g.arc(st.x,st.y,st.r,0,Math.PI*2);g.fill();g.fillStyle='#e3e8e9';g.beginPath();g.arc(st.x-4,st.y-4,4,0,Math.PI*2);g.fill()}}
-if(goal){g.fillStyle=goal.open?'#e9c77c':'#33445b';g.fillRect(goal.x,goal.y,goal.w,goal.h);g.fillStyle=goal.open?'#fff0b8':'#8c9bae';g.fillRect(goal.x+8,goal.y+8,goal.w-16,goal.h-8);g.fillStyle='#263345';g.beginPath();g.arc(goal.x+goal.w-13,goal.y+goal.h/2,3,0,Math.PI*2);g.fill();g.fillStyle='#f2e5c2';g.font='bold 11px sans-serif';g.fillText(goal.open?'KELUAR':'TERKUNCI',goal.x-7,goal.y-10)}
-if(player){let p=player;g.save();g.translate(p.x,p.y);if(p.face<0)g.scale(-1,1);g.fillStyle='#172638';g.fillRect(-11,-3,9,22);g.fillRect(3,-3,9,22);g.fillStyle='#d5a36d';g.fillRect(-13,-22,26,23);g.fillStyle='#eac18e';g.fillRect(-11,-42,22,22);g.fillStyle='#263246';g.fillRect(-12,-45,24,8);g.fillRect(-10,-50,18,7);g.fillStyle='#273448';g.fillRect(3,-34,3,3);g.fillStyle='#fff';g.fillRect(4,-35,2,2);g.restore()}
-for(const rp of (window.MAZE50_REMOTE_PLAYERS||[])){if(!rp.active||rp.room!==roomNo)continue;g.save();g.translate(rp.x,rp.y);g.fillStyle='#8bd7b2';g.fillRect(-12,-22,24,22);g.fillStyle='#f0c69b';g.fillRect(-10,-42,20,20);g.fillStyle='#274052';g.fillRect(-11,-46,22,8);g.fillStyle='#eaf8ef';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText(String(rp.name||'Pemain').slice(0,16),0,-54);g.restore()}
-for(let q of particles){g.globalAlpha=clamp(q.life/q.max,0,1);g.fillStyle=q.color;g.fillRect(q.x,q.y,4,4)}g.globalAlpha=1;
-if(state==='menu'){g.fillStyle='#ffffff09';g.font='bold 15px sans-serif';g.fillText('50 RUANGAN • 50 TANTANGAN',34,500)}
+function collision(x,y,r){return walls.some(o=>{let a=clamp(x,o.x,o.x+o.w),b=clamp(y,o.y,o.y+o.h);return Math.hypot(x-a,y-b)<r})}
+function scare(msg){if(scareCd>0)return;scareCd=7;scareTimer=1;$('jumpscare').classList.add('active');beep(55,.6);player.x=150;player.y=WH-180;player.inv=2.4;setTimeout(()=>$('jumpscare').classList.remove('active'),1000);say(msg||'Ia menemukanmu.')}
+function check(){let done=false;if(biome===0)done=items.every(x=>x.done);else if([1,4,5,7,8,9].includes(biome))done=switches.length>0&&switches.every(x=>x.on);else if(biome===2)done=switches[0]?.on===true;else if(biome===3)done=items[0]?.done&&switches[0]?.on;else if(biome===6)done=items.every(x=>x.done);if(done&&!exit.open){exit.open=true;say('Segel terbuka! Cari gerbang keluar.');beep(760,.3)}}
+function interact(){
+ if(state!=='play')return;
+ let near=a=>a.find(x=>Math.hypot(player.x-x.x,player.y-x.y)<76),it=near(items),sw=near(switches);
+ if(it){if(it.type==='stone'){it.held=!it.held;say(it.held?'Batu diangkat. Bawa ke pelat.':'Batu diletakkan.')}else{it.done=true;say(it.type==='key'?'Kunci makam ditemukan.':'Benda misterius didapat.');beep(620,.15)}}
+ if(sw&&!sw.on){if([1,7,8].includes(biome)){if(sw.id!==sequence[seqAt]){scare('Urutan salah. Sesuatu mendengarmu.');return}seqAt++}sw.on=true;say('Mekanisme aktif.');beep(440+sw.id*80,.15)}
+ if(biome===2){let stone=items[0],plate=switches[0];if(stone?.held){stone.held=false;stone.x=player.x;stone.y=player.y}if(stone&&!stone.held&&D(stone,plate)<80)plate.on=true}
+ if(biome===3&&items[0]?.done&&sw?.type==='tomb')sw.on=true;
+ check();
 }
-function loop(now){let dt=Math.min((now-lastTime)/1000||0,.033);lastTime=now;if(state==='play')update(dt);draw();requestAnimationFrame(loop)}
+function update(dt){
+ if(state!=='play')return;time-=dt;if(time<=0){finish(false);return}$('timeText').textContent=fmt(time);if(scareCd>0)scareCd-=dt;if(player.inv>0)player.inv-=dt;
+ let x=(move.right||keys.KeyD||keys.ArrowRight?1:0)-(move.left||keys.KeyA||keys.ArrowLeft?1:0),y=(move.down||keys.KeyS||keys.ArrowDown?1:0)-(move.up||keys.KeyW||keys.ArrowUp?1:0),m=Math.hypot(x,y)||1;x/=m;y/=m;
+ if(x||y)player.dir=Math.abs(x)>Math.abs(y)?(x>0?'right':'left'):(y>0?'down':'up');
+ let nx=clamp(player.x+x*player.speed*dt,55,WW-55),ny=clamp(player.y+y*player.speed*dt,55,WH-55);if(!collision(nx,player.y,12))player.x=nx;if(!collision(player.x,ny,12))player.y=ny;
+ let stone=items.find(o=>o.type==='stone'&&o.held);if(stone){stone.x=player.x+24;stone.y=player.y+10}
+ if(ghost&&player.inv<=0){let d=D(player,ghost),a=Math.atan2(player.y-ghost.y,player.x-ghost.x),sp=ghost.speed*(d<380?1.3:.55),gx=ghost.x+Math.cos(a)*sp*dt,gy=ghost.y+Math.sin(a)*sp*dt;if(!collision(gx,gy,17)){ghost.x=gx;ghost.y=gy}if(d<30)scare('Penjaga menangkapmu.')}
+ camera.x=clamp(player.x-W/2,0,WW-W);camera.y=clamp(player.y-H/2,0,WH-H);
+ if(exit.open&&D(player,{x:exit.x+36,y:exit.y+45})<55){idx++;if(idx>=10)finish(true);else{load();say('Memasuki biome baru.')}}if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('show')}
+}
+function tree(x,y,r){g.fillStyle='#0007';g.beginPath();g.ellipse(x+5,y+12,r*.8,r*.5,0,0,7);g.fill();g.fillStyle='#514333';g.fillRect(x-5,y-4,10,22);g.fillStyle=B[biome][2];g.beginPath();g.arc(x,y-8,r,0,7);g.fill();g.fillStyle='#ffffff22';g.beginPath();g.arc(x-r*.25,y-r*.3,r*.5,0,7);g.fill()}
+function draw(){
+ g.clearRect(0,0,W,H);g.save();g.translate(-camera.x,-camera.y);g.fillStyle=B[biome][1];g.fillRect(0,0,WW,WH);
+ for(let i=0;i<420;i++){let x=rand(i*17+biome*7)*WW,y=rand(i*31+biome*19)*WH;g.fillStyle=i%2?'#ffffff08':'#0000000b';g.beginPath();g.ellipse(x,y,8+rand(i+3)*16,4+rand(i+8)*7,0,0,7);g.fill()}
+ g.strokeStyle='#ddd6bd1b';g.lineWidth=90;g.beginPath();g.moveTo(100,WH-130);g.bezierCurveTo(650,WH-500,950,850,1450,850);g.bezierCurveTo(1770,650,1850,350,WW-120,140);g.stroke();
+ decor.forEach(o=>{if(o.type==='tree')tree(o.x,o.y,o.r);else if(o.type==='house'){g.fillStyle='#0009';g.fillRect(o.x+10,o.y+14,o.w,o.h);g.fillStyle='#5c5147';g.fillRect(o.x,o.y,o.w,o.h);g.fillStyle='#87735f';g.fillRect(o.x+10,o.y+10,o.w-20,o.h-20);g.fillStyle='#29252a';g.fillRect(o.x+o.w*.4,o.y+o.h-65,o.w*.2,65);g.strokeStyle='#1c1b20';g.lineWidth=7;g.strokeRect(o.x,o.y,o.w,o.h)}else{g.fillStyle='#88877a';g.beginPath();g.ellipse(o.x,o.y,o.w/2,o.h/2,0,0,7);g.fill()}});
+ items.forEach(o=>{if(o.done)return;g.save();g.translate(o.x,o.y);g.shadowBlur=18;g.shadowColor=B[biome][2];if(o.type==='stone'){g.fillStyle='#999b93';g.beginPath();g.arc(0,0,18,0,7);g.fill()}else{g.fillStyle=B[biome][2];g.rotate(performance.now()/1000);g.beginPath();g.moveTo(0,-15);g.lineTo(12,0);g.lineTo(0,15);g.lineTo(-12,0);g.fill()}g.restore();g.fillStyle='#fff';g.font='12px sans-serif';g.fillText('E',o.x-4,o.y-25)});
+ switches.forEach(o=>{g.fillStyle='#141a20';g.beginPath();g.arc(o.x,o.y,22,0,7);g.fill();g.fillStyle=o.on?'#d8f3c8':B[biome][2];g.shadowBlur=12;g.shadowColor=B[biome][2];g.beginPath();g.arc(o.x,o.y,9,0,7);g.fill();g.shadowBlur=0;if(!o.on){g.fillStyle='#fff';g.font='12px sans-serif';g.fillText('E',o.x-4,o.y-30)}});
+ g.fillStyle=exit.open?B[biome][2]:'#27222d';g.fillRect(exit.x,exit.y,exit.w,exit.h);g.strokeStyle=exit.open?'#f8edc0':'#776477';g.lineWidth=7;g.strokeRect(exit.x,exit.y,exit.w,exit.h);
+ if(ghost){g.save();g.translate(ghost.x,ghost.y);g.fillStyle='#d5ded9';g.shadowBlur=24;g.shadowColor='#c3e3dc';g.beginPath();g.ellipse(0,0,17,23,0,0,7);g.fill();g.shadowBlur=0;g.fillStyle='#111820';g.fillRect(-9,-5,5,7);g.fillRect(4,-5,5,7);g.restore()}
+ if(player){(window.INCPUZZLE_REMOTE_PLAYERS||[]).forEach(r=>{if(!r.active)return;g.fillStyle='#8bd7b2';g.fillRect(r.x-11,r.y-11,22,22);g.fillStyle='white';g.font='12px sans-serif';g.fillText(r.name||'Pemain',r.x-20,r.y-19)});
+ g.save();g.translate(player.x,player.y);let beam=g.createRadialGradient(0,0,8,0,0,185);beam.addColorStop(0,'#fff5c955');beam.addColorStop(.6,'#fff2c91b');beam.addColorStop(1,'#fff2c900');g.fillStyle=beam;g.beginPath();g.ellipse(0,0,135,185,0,0,7);g.fill();g.fillStyle='#0008';g.beginPath();g.ellipse(0,11,17,9,0,0,7);g.fill();g.fillStyle='#293848';g.fillRect(-13,-12,26,25);g.fillStyle='#d9ae85';g.fillRect(-11,-28,22,17);g.fillStyle='#302c35';g.fillRect(-12,-31,24,7);g.fillStyle='white';if(player.dir==='up'){g.fillRect(-6,-26,4,3);g.fillRect(3,-26,4,3)}else if(player.dir==='down'){g.fillRect(-6,-19,4,3);g.fillRect(3,-19,4,3)}else if(player.dir==='left')g.fillRect(-8,-25,4,4);else g.fillRect(4,-25,4,4);g.restore()}
+ g.restore();
+ let px=player?player.x-camera.x:W/2,py=player?player.y-camera.y:H/2,light=g.createRadialGradient(px,py,25,px,py,285);light.addColorStop(0,'#ffffff');light.addColorStop(.38,'#bfc5c2bb');light.addColorStop(.75,'#59615e55');light.addColorStop(1,'#00000000');g.globalCompositeOperation='destination-out';g.fillStyle=light;g.beginPath();g.arc(px,py,285,0,7);g.fill();g.globalCompositeOperation='source-over';let vign=g.createRadialGradient(px,py,80,px,py,430);vign.addColorStop(0,'#07101800');vign.addColorStop(1,'#02040aab');g.fillStyle=vign;g.fillRect(0,0,W,H);g.fillStyle='#ffffffaa';g.font='bold 11px sans-serif';g.fillText(B[biome][0],18,H-18);
+}
+function finish(win){state='finish';$('finishScreen').style.display='grid';$('hud').style.display='none';$('controls').style.display='none';$('objective').style.display='none';$('finishEyebrow').textContent=win?'PETUALANGAN TAMAT':'WAKTU HABIS';$('finishTitle').textContent=win?'KAMU BERHASIL!':'COBA LAGI';$('finishText').textContent=win?'Sepuluh biome The Inc Puzzle berhasil dilewati.':'Kamu mencapai biome '+(idx+1)+' dari 10.';$('nextBtn').textContent=win?'MAIN LAGI':'ULANGI';if(win)try{localStorage.removeItem('incpuzzle_save')}catch(e){}}
 function pause(){if(state!=='play')return;state='pause';$('pauseScreen').style.display='grid';$('controls').style.display='none'}
-function resume(){if(state!=='pause')return;state='play';$('pauseScreen').style.display='none';$('controls').style.display='flex';lastTime=performance.now()}
-$('difficulty').addEventListener('click',e=>{let b=e.target.closest('[data-diff]');if(!b)return;difficulty=b.dataset.diff;document.querySelectorAll('.diff').forEach(x=>x.classList.toggle('active',x===b));$('bestPill').textContent='REKOR: '+best()+'/50'});
-$('startBtn').onclick=()=>start(true);$('continueBtn').onclick=()=>start(false);$('resumeBtn').onclick=resume;$('restartBtn').onclick=()=>start(true);$('menuBtn').onclick=()=>{state='menu';$('pauseScreen').style.display='none';$('menuScreen').style.display='grid';$('controls').style.display='none';$('hud').style.display='none';$('objective').style.display='none'};
-$('finishMenuBtn').onclick=()=>{$('finishScreen').style.display='none';$('menuScreen').style.display='grid';state='menu'};
-$('nextBtn').onclick=()=>{if(roomIndex>=49)start(true);else start(true)};
-$('howBtn').onclick=()=>showToast('A/D atau ◀ ▶ untuk bergerak • Spasi untuk lompat • E untuk aksi • BATU untuk meletakkan batu.');
-$('soundBtn').onclick=()=>{soundOn=!soundOn;$('soundBtn').textContent='♫ SUARA: '+(soundOn?'ON':'OFF');beep(520,.08)};
-document.querySelectorAll('[data-hold]').forEach(b=>{let k=b.dataset.hold;const down=e=>{e.preventDefault();move[k]=true},up=e=>{e.preventDefault();move[k]=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)});
-document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();let a=b.dataset.action;if(a==='jump'&&player?.onGround){player.vy=-620;player.onGround=false;beep(260,.07)}if(a==='interact')interact();if(a==='stone'){if(roomType===2)interact();else showToast('Batu bisa digunakan pada teka-teki tertentu.')}}));
-window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Space'&&state==='play'&&player.onGround){player.vy=-490;player.onGround=false;beep(260,.07)}if((e.code==='KeyE'||e.code==='Enter')&&state==='play')interact();if(e.code==='Escape'){state==='play'?pause():state==='pause'?resume():null}});
-window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',()=>{move.left=move.right=false;keys={}});
-$('bestPill').textContent='REKOR: '+best()+'/50';
-try{let s=JSON.parse(localStorage.getItem('maze50_save')||'null');$('continueBtn').style.display=s&&s.roomOrder?.length===50?'inline-block':'none'}catch(e){$('continueBtn').style.display='none'}
-window.MAZE50_START_MULTIPLAYER=(sharedOrder)=>start(true,sharedOrder);
-window.MAZE50_GET_LOCAL_PLAYER=()=>player?{x:player.x,y:player.y,room:roomNo,active:state==='play'}:null;
-requestAnimationFrame(loop);
+function resume(){if(state!=='pause')return;state='play';$('pauseScreen').style.display='none';$('controls').style.display='flex';last=performance.now()}
+function loop(now){let dt=Math.min((now-last)/1000||0,.033);last=now;if(state==='play')update(dt);draw();requestAnimationFrame(loop)}
+$('difficulty').addEventListener('click',e=>{let b=e.target.closest('[data-diff]');if(!b)return;diff=b.dataset.diff;document.querySelectorAll('.diff').forEach(x=>x.classList.toggle('active',x===b))});
+$('startBtn').onclick=()=>start(true);$('continueBtn').onclick=()=>start(false);$('resumeBtn').onclick=resume;$('restartBtn').onclick=()=>start(true);$('menuBtn').onclick=()=>{state='menu';$('pauseScreen').style.display='none';$('menuScreen').style.display='grid';$('controls').style.display='none';$('hud').style.display='none';$('objective').style.display='none'};$('finishMenuBtn').onclick=()=>{$('finishScreen').style.display='none';$('menuScreen').style.display='grid';state='menu'};$('nextBtn').onclick=()=>start(true);
+$('howBtn').onclick=()=>say('WASD / tombol arah untuk bergerak. Dekati objek lalu tekan E / AKSI. Hindari penjaga.');$('soundBtn').onclick=()=>{sound=!sound;$('soundBtn').textContent='♫ SUARA: '+(sound?'ON':'OFF');beep(400,.1)};$('pauseGameBtn').onclick=pause;$('gameChatBtn').onclick=()=>$('multiScreen').style.display='grid';
+document.querySelectorAll('[data-hold]').forEach(b=>{let k=b.dataset.hold,down=e=>{e.preventDefault();move[k]=true},up=e=>{e.preventDefault();move[k]=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)});
+document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();interact()}));
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if((e.code==='KeyE'||e.code==='Enter')&&state==='play')interact();if(e.code==='Escape'){state==='play'?pause():state==='pause'?resume():null}});window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',()=>{keys={};move={}});
+window.INCPUZZLE_START_MULTIPLAYER=shared=>start(true,shared);window.INCPUZZLE_GET_LOCAL_PLAYER=()=>player?{x:Math.round(player.x),y:Math.round(player.y),room:biome+1,active:state==='play'}:null;
+$('bestPill').textContent='10 BIOME';$('continueBtn').style.display='inline-block';requestAnimationFrame(loop);
 })();
 </script>
 <script type="module" src="./multiplayer.js"></script>
