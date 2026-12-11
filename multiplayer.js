@@ -82,11 +82,13 @@ $("mpJoin").onclick=async()=>{
   requireAuth();if(roomId)await leaveRoom();
   const id=$("mpRoomId").value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{6}$/.test(id))throw new Error("Room ID harus 6 karakter.");
   const path=ref(db,"rooms/"+id);
-  const result=await runTransaction(path,current=>{
-   if(!current||!current.players)return;
-   current.players=current.players||{};
-   if(!current.players[user.uid]&&Object.keys(current.players).length>=8)return;
-   current.players[user.uid]=playerRecord();return current;
+  const playersRef=ref(db,"rooms/"+id+"/players");
+  const result=await runTransaction(playersRef,current=>{
+   if(!current)return;
+   current=current||{};
+   if(current[user.uid])return current;
+   if(Object.keys(current).length>=8)return;
+   current[user.uid]=playerRecord();return current;
   });
   if(!result.committed)throw new Error("Ruang tidak ditemukan atau sudah penuh (maksimal 8 pemain).");
   listenRoom(id);status("roomStatus","Berhasil bergabung ke ruang.");
@@ -97,15 +99,12 @@ async function leaveRoom(){
  const id=roomId;roomId=null;
  if(roomUnsub){roomUnsub();roomUnsub=null}
  if(posTimer){clearInterval(posTimer);posTimer=null}
- const path=ref(db,"rooms/"+id);
- await runTransaction(path,current=>{
-  if(!current)return current;
-  if(current.players)delete current.players[user.uid];
-  const ids=Object.keys(current.players||{});
-  if(!ids.length)return null;
-  if(current.host===user.uid)current.host=ids[0];
-  return current;
- });
+ const roomRef=ref(db,"rooms/"+id);
+ const ids=Object.keys(roomData?.players||{}).filter(uid=>uid!==user.uid);
+ if(roomData?.host===user.uid){
+  if(!ids.length){await remove(roomRef);}
+  else{await set(ref(db,"rooms/"+id+"/host"),ids[0]);await remove(ref(db,"rooms/"+id+"/players/"+user.uid));}
+ }else{await remove(ref(db,"rooms/"+id+"/players/"+user.uid));}
  window.MAZE50_REMOTE_PLAYERS=[];$("activeRoom").textContent="—";$("playerCount").textContent="0/8";$("playerList").replaceChildren();$("chatLog").replaceChildren();$("mpPlay").disabled=true;status("roomStatus","Kamu keluar dari ruang.");
 }
 $("mpLeave").onclick=()=>leaveRoom().catch(e=>showError("roomStatus",e));
