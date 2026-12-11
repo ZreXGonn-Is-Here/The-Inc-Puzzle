@@ -1,10 +1,9 @@
 # Audio assets
 
-Place these MP3 files in this directory. Keep the filenames exactly as written:
+Letakkan tiga file MP3 ini di folder `assets/audio/` dengan nama persis seperti berikut:
 
-- `backsound.mp3` — looping background horror ambience/music.
-- `langkah-kaki.mp3` — looping footstep sound while the player moves.
-- `teriakan-penjaga.mp3` — guard/ghost scream when the player is caught.
-- `jumpscare.mp3` — short jumpscare impact/stinger, played at the same time as the scream.
+- `backsound.mp3` — musik/ambience latar yang berulang.
+- `langkah-kaki.mp3` — suara langkah saat pemain bergerak.
+- `teriakan-penjaga.mp3` — teriakan zombie saat pemain berada cukup dekat dan bisa mendengarnya. Teriakan ini bukan suara saat pemain tertangkap.
 
-The game loads them from `./assets/audio/`. Audio can be muted with the in-game SUARA button.
+Game memuat file dari `./assets/audio/`. Suara dapat dimatikan lewat tombol SUARA di dalam game. Adegan jumpscare saat tertangkap tetap tampil, tetapi tidak memutar teriakan zombie.
