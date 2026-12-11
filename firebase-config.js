@@ -1,10 +1,11 @@
-// Isi dari Firebase Console > Project settings > Your apps > Web app.
+// Firebase Web configuration for MAZE 50.
 export const firebaseConfig = {
-  apiKey: "ISI_API_KEY",
-  authDomain: "ISI_PROJECT_ID.firebaseapp.com",
-  databaseURL: "https://ISI_DATABASE_NAME.REGION.firebasedatabase.app",
-  projectId: "ISI_PROJECT_ID",
-  storageBucket: "ISI_PROJECT_ID.appspot.com",
-  messagingSenderId: "ISI_MESSAGING_SENDER_ID",
-  appId: "ISI_APP_ID"
+  apiKey: "AIzaSyC6674RFUiQAjjbAS7sWgUkhFGG0rsAa0g",
+  authDomain: "maze-50.firebaseapp.com",
+  databaseURL: "https://maze-50-default-rtdb.firebaseio.com/",
+  projectId: "maze-50",
+  storageBucket: "maze-50.firebasestorage.app",
+  messagingSenderId: "531409097399",
+  appId: "1:531409097399:web:0c1556ba6ef8b8df867332",
+  measurementId: "G-Q33BZ57DY8"
 };
