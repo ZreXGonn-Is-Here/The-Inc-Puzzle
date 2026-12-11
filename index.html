@@ -95,7 +95,7 @@ if(roomType===2&&stones.length){let st=stones[0];if(!st.placed&&Math.hypot(p.x-s
 if(roomType===2&&stones[0]?.held){stones[0].x=p.x+p.face*28;stones[0].y=p.y-8}
 if(roomType===2&&stones[0]&&!stones[0].held&&!stones[0].placed&&Math.abs(stones[0].x-(goal.x+goal.w/2))<45){stones[0].placed=true;goal.pressed=true;burst(goal.x+35,goal.y,colors[1]);showToast('Pelat tekanan aktif!')}
 if(roomType===3&&crystals[0]?.got&&switches[0]?.on)showToast('Kunci dan segel lengkap. Gerbang terbuka!');
-if(roomType===5&&sunOrb&&!sunOrb.placed&&Math.hypot(p.x-sunOrb.x,p.y-sunOrb.y)<70){sunOrb.carried=!sunOrb.carried;if(!sunOrb.carried){sunOrb.x=p.x+p.face*30;sunOrb.y=p.y-58;}showToast(sunOrb.carried?'Matahari diangkat. Bawa ke altar!':'Matahari diletakkan.');beep(480,.12)}
+if(roomType===5&&sunOrb&&!sunOrb.placed&&Math.hypot(p.x-sunOrb.x,p.y-sunOrb.y)<105){sunOrb.carried=!sunOrb.carried;if(!sunOrb.carried){sunOrb.x=p.x+p.face*30;sunOrb.y=p.y-58;}showToast(sunOrb.carried?'Matahari diangkat. Bawa ke altar!':'Matahari diletakkan.');beep(480,.12)}
 if(objectiveDone()){goal.open=true;showToast('JALAN KELUAR TERBUKA!');}
 if(goal.open&&p.x>goal.x-24){nextRoom()}
 }
