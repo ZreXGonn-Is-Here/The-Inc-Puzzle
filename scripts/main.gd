@@ -143,14 +143,18 @@ func _build_hud() -> void:
 	controls.alignment = BoxContainer.ALIGNMENT_CENTER
 	controls.add_theme_constant_override("separation", 14)
 	game_layer.add_child(controls)
-	var left := _make_button(controls, "◀", func(): _set_player_axis(-1.0))
+	var left := _make_button(controls, "◀", func(): _set_player_axis(0.0))
+	left.custom_minimum_size = Vector2(76, 54)
 	left.button_down.connect(func(): _set_player_axis(-1.0))
 	left.button_up.connect(func(): _set_player_axis(0.0))
-	var right := _make_button(controls, "▶", func(): _set_player_axis(1.0))
+	var right := _make_button(controls, "▶", func(): _set_player_axis(0.0))
+	right.custom_minimum_size = Vector2(76, 54)
 	right.button_down.connect(func(): _set_player_axis(1.0))
 	right.button_up.connect(func(): _set_player_axis(0.0))
-	_make_button(controls, "LOMPAT", func(): _jump_player())
-	_make_button(controls, "AKSI (E)", func(): _interact())
+	var jump_button := _make_button(controls, "LOMPAT", func(): _jump_player())
+	jump_button.custom_minimum_size = Vector2(110, 54)
+	var action_button := _make_button(controls, "AKSI (E)", func(): _interact())
+	action_button.custom_minimum_size = Vector2(110, 54)
 
 func _panel_style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
