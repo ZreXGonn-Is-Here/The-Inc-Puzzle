@@ -1,0 +1,122 @@
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import { getDatabase, ref, set, get, update, remove, push, onValue, runTransaction, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const $ = id => document.getElementById(id);
+const status = (id,msg) => { const el=$(id); if(el) el.textContent=msg; };
+const validConfig = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("ISI_") && firebaseConfig.projectId && !firebaseConfig.projectId.startsWith("ISI_") && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("ISI_");
+let auth=null,db=null,user=null,roomId=null,roomUnsub=null,roomData=null,posTimer=null,lastSent=0;
+window.MAZE50_REMOTE_PLAYERS=[];
+const nameInput=$("mpName");
+function displayName(){return (nameInput.value.trim() || user?.displayName || user?.email?.split("@")[0] || "Pemain").slice(0,18)}
+function showError(id,e){status(id,e?.message?.replace("Firebase: ","") || String(e))}
+function requireAuth(){if(!user)throw new Error("Masuk ke akun terlebih dahulu.");if(!db)throw new Error("Firebase belum dikonfigurasi. Isi firebase-config.js.");}
+function openLobby(){$("multiScreen").style.display="grid"}
+$("openMultiBtn").addEventListener("click",openLobby);
+$("closeMultiBtn").addEventListener("click",()=>{$("multiScreen").style.display="none"});
+if(!validConfig){
+ status("authStatus","Firebase belum diatur. Multiplayer menunggu konfigurasi proyek.");
+ status("roomStatus","Isi firebase-config.js, aktifkan Email/Password dan Realtime Database.");
+ ["mpRegister","mpLogin","mpCreate","mpJoin","mpPlay","chatSend"].forEach(id=>$(id).disabled=true);
+}else{
+ try{
+  const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
+  auth=getAuth(app);db=getDatabase(app);
+  onAuthStateChanged(auth,async u=>{
+   user=u;
+   if(u){nameInput.value=u.displayName||nameInput.value;status("authStatus","Masuk sebagai "+(u.displayName||u.email));}
+   else status("authStatus","Belum masuk.");
+   const active=!!u;
+   ["mpCreate","mpJoin"].forEach(id=>$(id).disabled=!active);
+   $("mpLogout").disabled=!active;
+  });
+ }catch(e){status("authStatus","Gagal menginisialisasi Firebase: "+e.message)}
+}
+$("mpRegister").onclick=async()=>{
+ try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");const email=$("mpEmail").value.trim(),password=$("mpPassword").value;if(password.length<6)throw new Error("Kata sandi minimal 6 karakter.");const cred=await createUserWithEmailAndPassword(auth,email,password);await updateProfile(cred.user,{displayName:displayName()});status("authStatus","Akun berhasil dibuat.");}
+ catch(e){showError("authStatus",e)}
+};
+$("mpLogin").onclick=async()=>{try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await signInWithEmailAndPassword(auth,$("mpEmail").value.trim(),$("mpPassword").value);status("authStatus","Berhasil masuk.");}catch(e){showError("authStatus",e)}};
+$("mpLogout").onclick=async()=>{try{if(roomId)await leaveRoom();if(auth)await signOut(auth);}catch(e){showError("authStatus",e)}};
+function makeId(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<6;i++)s+=chars[Math.floor(Math.random()*chars.length)];return s}
+function playerRecord(){return {uid:user.uid,name:displayName(),x:80,y:420,room:1,active:false,joinedAt:Date.now()}}
+function listenRoom(id){
+ if(roomUnsub)roomUnsub();
+ roomId=id;$("activeRoom").textContent=id;$("mpRoomId").value=id;
+ roomUnsub=onValue(ref(db,"rooms/"+id),snap=>{
+  roomData=snap.val();
+  if(!roomData){status("roomStatus","Ruang sudah tidak tersedia.");roomId=null;$("activeRoom").textContent="—";return}
+  const players=roomData.players||{},list=Object.values(players);
+  $("playerCount").textContent=list.length+"/8";
+  $("playerList").replaceChildren();
+  list.forEach(p=>{const chip=document.createElement("span");chip.className="player-chip";chip.textContent=(p.name||"Pemain")+(p.uid===roomData.host?" ★":"");$("playerList").append(chip)});
+  window.MAZE50_REMOTE_PLAYERS=list.filter(p=>p.uid!==user?.uid);
+  $("mpPlay").disabled=!players[user?.uid];
+  status("roomStatus","Terhubung • "+list.length+" dari 8 pemain.");
+  const chat=roomData.chat||{};$("chatLog").replaceChildren();
+  Object.values(chat).slice(-35).forEach(m=>{const line=document.createElement("div");line.className="chat-line";line.textContent=(m.name||"Pemain")+": "+(m.text||"");$("chatLog").append(line)});
+  $("chatLog").scrollTop=$("chatLog").scrollHeight;
+ });
+ const playerRef=ref(db,"rooms/"+id+"/players/"+user.uid);
+ onDisconnect(playerRef).remove().catch(()=>{});
+ if(posTimer)clearInterval(posTimer);
+ posTimer=setInterval(async()=>{
+  const p=window.MAZE50_GET_LOCAL_PLAYER?.();if(!p||!roomId||!user)return;
+  const now=Date.now();if(now-lastSent<140)return;lastSent=now;
+  try{await update(ref(db,"rooms/"+roomId+"/players/"+user.uid),{x:Math.round(p.x),y:Math.round(p.y),room:p.room,active:p.active,name:displayName()})}catch(e){}
+ },180);
+}
+$("mpCreate").onclick=async()=>{
+ try{
+  requireAuth();if(roomId)await leaveRoom();
+  let id=makeId(),path=ref(db,"rooms/"+id);
+  const result=await runTransaction(path,current=>current===null?{host:user.uid,createdAt:Date.now(),players:{[user.uid]:playerRecord()},chat:{}}:undefined);
+  if(!result.committed)throw new Error("Room ID bentrok. Coba buat lagi.");
+  listenRoom(id);status("roomStatus","Ruang berhasil dibuat. Bagikan Room ID ke temanmu.");
+ }catch(e){showError("roomStatus",e)}
+};
+$("mpJoin").onclick=async()=>{
+ try{
+  requireAuth();if(roomId)await leaveRoom();
+  const id=$("mpRoomId").value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{6}$/.test(id))throw new Error("Room ID harus 6 karakter.");
+  const path=ref(db,"rooms/"+id);
+  const result=await runTransaction(path,current=>{
+   if(!current||!current.players)return;
+   current.players=current.players||{};
+   if(!current.players[user.uid]&&Object.keys(current.players).length>=8)return;
+   current.players[user.uid]=playerRecord();return current;
+  });
+  if(!result.committed)throw new Error("Ruang tidak ditemukan atau sudah penuh (maksimal 8 pemain).");
+  listenRoom(id);status("roomStatus","Berhasil bergabung ke ruang.");
+ }catch(e){showError("roomStatus",e)}
+};
+async function leaveRoom(){
+ if(!roomId||!db||!user)return;
+ const id=roomId;roomId=null;
+ if(roomUnsub){roomUnsub();roomUnsub=null}
+ if(posTimer){clearInterval(posTimer);posTimer=null}
+ const path=ref(db,"rooms/"+id);
+ await runTransaction(path,current=>{
+  if(!current)return current;
+  if(current.players)delete current.players[user.uid];
+  const ids=Object.keys(current.players||{});
+  if(!ids.length)return null;
+  if(current.host===user.uid)current.host=ids[0];
+  return current;
+ });
+ window.MAZE50_REMOTE_PLAYERS=[];$("activeRoom").textContent="—";$("playerCount").textContent="0/8";$("playerList").replaceChildren();$("chatLog").replaceChildren();$("mpPlay").disabled=true;status("roomStatus","Kamu keluar dari ruang.");
+}
+$("mpLeave").onclick=()=>leaveRoom().catch(e=>showError("roomStatus",e));
+$("mpPlay").onclick=()=>{
+ if(!roomId||!user)return;
+ $("multiScreen").style.display="none";
+ window.MAZE50_START_MULTIPLAYER?.();
+};
+async function sendChat(){
+ try{requireAuth();if(!roomId)throw new Error("Gabung ruang terlebih dahulu.");const text=$("chatInput").value.trim();if(!text)return;
+  await push(ref(db,"rooms/"+roomId+"/chat"),{uid:user.uid,name:displayName(),text:text.slice(0,180),at:serverTimestamp()});$("chatInput").value="";
+ }catch(e){showError("roomStatus",e)}
+}
+$("chatSend").onclick=sendChat;
+$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat()});
