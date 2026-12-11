@@ -11,6 +11,7 @@ window.INCPUZZLE_REMOTE_PLAYERS=[];
 const nameInput=$("mpName");
 function displayName(){return (nameInput.value.trim() || user?.displayName || user?.email?.split("@")[0] || "Pemain").slice(0,18)}
 function showError(id,e){status(id,e?.message?.replace("Firebase: ","") || String(e))}
+function authMethodLabel(u){const providers=(u?.providerData||[]).map(p=>p.providerId);if(providers.includes("google.com"))return "Google";if(providers.includes("password"))return "Email dan kata sandi";return providers.length?providers.join(", "):"Belum diketahui"}
 function requireAuth(){if(!user)throw new Error("Masuk ke akun terlebih dahulu.");if(!db)throw new Error("Firebase belum dikonfigurasi. Isi firebase-config.js.");}
 function openLobby(){$("multiScreen").style.display="grid"}
 $("openMultiBtn").addEventListener("click",openLobby);
@@ -28,11 +29,11 @@ if(!validConfig){
   authReady=setPersistence(auth,browserLocalPersistence);
   authReady.then(async()=>{
    const result=await getRedirectResult(auth);
-   if(result?.user)status("authStatus","Berhasil masuk dengan Google sebagai "+(result.user.displayName||result.user.email));
+   if(result?.user)status("authStatus","Berhasil masuk melalui Google sebagai "+(result.user.displayName||result.user.email));
   }).catch(e=>showError("authStatus",e));
   onAuthStateChanged(auth,async u=>{
    user=u;
-   if(u){nameInput.value=u.displayName||nameInput.value;if(u.email)$("mpEmail").value=u.email;status("authStatus","Masuk sebagai "+(u.displayName||u.email));}
+   if(u){nameInput.value=u.displayName||nameInput.value;if(u.email)$("mpEmail").value=u.email;status("authStatus","Masuk sebagai "+(u.displayName||u.email)+" • Metode: "+authMethodLabel(u));}
    else status("authStatus","Belum masuk.");
    const active=!!u;
    ["mpCreate","mpJoin"].forEach(id=>$(id).disabled=!active);
