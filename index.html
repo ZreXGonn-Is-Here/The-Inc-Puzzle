@@ -65,7 +65,7 @@ h1 span{color:var(--gold)}.sub{color:var(--muted);font-size:14px;line-height:1.6
 const $=id=>document.getElementById(id), canvas=$('game'),ctx=canvas.getContext('2d');
 const W=960,H=540,ground=465;
 let state='menu',difficulty='Normal',timeLimit=900,timeLeft=900,roomOrder=[],roomIndex=0,roomNo=1,player,platforms=[],crystals=[],switches=[],stones=[],goal,particles=[],cameraShake=0,toastTimer=0,soundOn=true,audioCtx=null,lastTime=0;
-let roomType=0,roomSolved=false,move={left:false,right:false},keys={},lastSave=null;
+let roomType=0,roomSolved=false,move={left:false,right:false},keys={},lastSave=null,sunOrb=null;
 const durations={Mudah:1200,Normal:900,Sulit:600,Insane:300,Hell:60};
 const colors=['#9bd7bb','#f4c86a','#b6a0ec','#7ec8e8','#f09e91'];
 const rand=(seed)=>{let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x)};
@@ -75,28 +75,31 @@ function showToast(t){let el=$('toast');el.textContent=t;el.classList.add('show'
 function fmt(t){let s=Math.max(0,Math.ceil(t));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function best(){try{return Number(localStorage.getItem('maze50_best_'+difficulty)||0)}catch(e){return 0}}
 function save(){try{localStorage.setItem('maze50_save',JSON.stringify({difficulty,roomOrder,roomIndex,timeLeft}))}catch(e){}}
-function updateBest(){let n=roomIndex+1,b=best();if(n>b){try{localStorage.setItem('maze50_best_'+difficulty,String(n))}catch(e){}}$('bestPill').textContent='REKOR: '+Math.max(best(),n)+'/50'}
+function updateBest(){let n=Math.min(50,roomIndex+1),b=best();if(n>b){try{localStorage.setItem('maze50_best_'+difficulty,String(n))}catch(e){}}$('bestPill').textContent='REKOR: '+Math.max(best(),n)+'/50'}
 function start(newRun=true){difficulty=difficulty||'Normal';timeLimit=durations[difficulty];if(newRun){roomOrder=Array.from({length:50},(_,i)=>i+1);for(let i=49;i>0;i--){let j=Math.floor(Math.random()*(i+1));[roomOrder[i],roomOrder[j]]=[roomOrder[j],roomOrder[i]]}roomIndex=0;timeLeft=timeLimit}else{let s;try{s=JSON.parse(localStorage.getItem('maze50_save')||'null')}catch(e){}if(s&&s.roomOrder?.length===50){difficulty=s.difficulty;timeLimit=durations[difficulty];roomOrder=s.roomOrder;roomIndex=clamp(s.roomIndex,0,49);timeLeft=s.timeLeft||timeLimit}else{return start(true)}}
 $('menuScreen').style.display='none';$('pauseScreen').style.display='none';$('finishScreen').style.display='none';$('hud').style.display='flex';$('objective').style.display='block';$('controls').style.display='flex';$('diffText').textContent=difficulty.toUpperCase();state='play';loadRoom();lastTime=performance.now()}
-function loadRoom(){roomNo=roomOrder[roomIndex];roomType=(roomNo-1)%4;roomSolved=false;player={x:75,y:ground-42,vx:0,vy:0,w:28,h:42,onGround:false,face:1,stones:15,invuln:0};platforms=[{x:0,y:ground,w:W,h:100},{x:160+rand(roomNo)*90,y:365,w:150,h:18},{x:420+rand(roomNo+4)*100,y:300,w:150,h:18},{x:690+rand(roomNo+8)*90,y:370,w:140,h:18}];crystals=[];switches=[];stones=[];particles=[];
+function loadRoom(){roomNo=roomOrder[roomIndex];roomType=(roomNo-1)%6;roomSolved=false;player={x:75,y:ground-42,vx:0,vy:0,w:28,h:42,onGround:false,face:1,stones:15,invuln:0};platforms=[{x:0,y:ground,w:W,h:100},{x:160+rand(roomNo)*90,y:365,w:150,h:18},{x:420+rand(roomNo+4)*100,y:300,w:150,h:18},{x:690+rand(roomNo+8)*90,y:370,w:140,h:18}];crystals=[];switches=[];stones=[];particles=[];
 let count=2+Math.floor(rand(roomNo+20)*3);
 if(roomType===0){$('objective').textContent='TEKA-TEKI • Temukan '+count+' pecahan cahaya.';for(let i=0;i<count;i++)crystals.push({x:190+i*145+rand(roomNo+i)*40,y:300+rand(roomNo+i+4)*95,r:10,got:false})}
 if(roomType===1){$('objective').textContent='TEKA-TEKI • Aktifkan kedua segel.';switches=[{x:250,y:ground-18,on:false},{x:730,y:ground-18,on:false}]}
 if(roomType===2){$('objective').textContent='TEKA-TEKI • Letakkan batu di atas pelat.';goal={x:735,y:ground-8,w:72,h:10,pressed:false};stones=[{x:280,y:ground-18,r:13,held:false,placed:false}]}
 if(roomType===3){$('objective').textContent='TEKA-TEKI • Kumpulkan kunci dan buka gerbang.';crystals=[{x:280,y:330,r:12,got:false,key:true}];switches=[{x:640,y:ground-18,on:false}]}
+if(roomType===4){$('objective').textContent='TEKA-TEKI • Aktifkan tiga katup air.';switches=[{x:205,y:ground-18,on:false},{x:470,y:ground-18,on:false},{x:745,y:ground-18,on:false}]}
+if(roomType===5){$('objective').textContent='TEKA-TEKI • Pindahkan matahari ke altar cahaya.';sunOrb={x:235,y:ground-95,carried:false,placed:false};}
 goal??={x:860,y:ground-55,w:52,h:55};goal.x=860;goal.y=ground-55;goal.w=52;goal.h=55;goal.open=false;
-$('roomText').textContent=String(roomIndex+1).padStart(2,'0')+' / 50';$('timeText').textContent=fmt(timeLeft);$('objective').textContent=$('objective').textContent;updateBest();save();draw()}
-function objectiveDone(){if(roomType===0)return crystals.every(c=>c.got);if(roomType===1)return switches.every(s=>s.on);if(roomType===2)return goal.pressed;if(roomType===3)return crystals.every(c=>c.got)&&switches.every(s=>s.on);return false}
+$('roomText').textContent=String(roomIndex+1).padStart(2,'0')+' / 50';$('timeText').textContent=fmt(timeLeft);$('objective').textContent=$('objective').textContent;$('bestPill').textContent='REKOR: '+best()+'/50';save();draw()}
+function objectiveDone(){if(roomType===0)return crystals.every(c=>c.got);if(roomType===1)return switches.every(s=>s.on);if(roomType===2)return goal.pressed;if(roomType===3)return crystals.every(c=>c.got)&&switches.every(s=>s.on);if(roomType===4)return switches.length===3&&switches.every(s=>s.on);if(roomType===5)return !!sunOrb?.placed;return false}
 function interact(){if(state!=='play')return;let p=player;
 for(let s of switches){if(!s.on&&Math.hypot(p.x-s.x,p.y-s.y)<72){s.on=true;burst(s.x,s.y,colors[roomType]);beep(650,.15);showToast('Segel berhasil diaktifkan!');}}
 if(roomType===2&&stones.length){let st=stones[0];if(!st.placed&&Math.hypot(p.x-st.x,p.y-st.y)<65){st.held=!st.held;showToast(st.held?'Batu diangkat. Dekati pelat!':'Batu diletakkan.');beep(300,.08)}}
 if(roomType===2&&stones[0]?.held){stones[0].x=p.x+p.face*28;stones[0].y=p.y-8}
-if(roomType===2&&stones[0]&&!stones[0].held&&!stones[0].placed&&Math.abs(stones[0].x-goal.x-goal.w/2)<45){stones[0].placed=true;goal.pressed=true;burst(goal.x+35,goal.y,colors[1]);showToast('Pelat tekanan aktif!')}
+if(roomType===2&&stones[0]&&!stones[0].held&&!stones[0].placed&&Math.abs(stones[0].x-(goal.x+goal.w/2))<45){stones[0].placed=true;goal.pressed=true;burst(goal.x+35,goal.y,colors[1]);showToast('Pelat tekanan aktif!')}
 if(roomType===3&&crystals[0]?.got&&switches[0]?.on)showToast('Kunci dan segel lengkap. Gerbang terbuka!');
+if(roomType===5&&sunOrb&&!sunOrb.placed&&Math.hypot(p.x-sunOrb.x,p.y-sunOrb.y)<70){sunOrb.carried=!sunOrb.carried;if(!sunOrb.carried){sunOrb.x=p.x+p.face*30;sunOrb.y=p.y-58;}showToast(sunOrb.carried?'Matahari diangkat. Bawa ke altar!':'Matahari diletakkan.');beep(480,.12)}
 if(objectiveDone()){goal.open=true;showToast('JALAN KELUAR TERBUKA!');}
 if(goal.open&&p.x>goal.x-24){nextRoom()}
 }
-function nextRoom(){roomIndex++;if(roomIndex>=50){finish(true);return}timeLeft=Math.max(1,timeLeft);beep(880,.22);loadRoom();showToast('Ruangan '+(roomIndex+1)+' dimulai!')}
+function nextRoom(){updateBest();roomIndex++;if(roomIndex>=50){finish(true);return}timeLeft=Math.max(1,timeLeft);beep(880,.22);loadRoom();showToast('Ruangan '+(roomIndex+1)+' dimulai!')}
 function finish(win){state='finish';$('finishScreen').style.display='grid';$('hud').style.display='none';$('controls').style.display='none';$('objective').style.display='none';if(win){$('finishEyebrow').textContent='PETUALANGAN TAMAT';$('finishTitle').textContent='KAMU BERHASIL!';$('finishText').textContent='Lima puluh ruangan berhasil kamu taklukkan. Waktu tersisa: '+fmt(timeLeft)+'.';$('nextBtn').textContent='MAIN LAGI ↗';try{localStorage.removeItem('maze50_save')}catch(e){}updateBest()}else{$('finishEyebrow').textContent='WAKTU HABIS';$('finishTitle').textContent='COBA LAGI';$('finishText').textContent='Kamu mencapai ruangan '+(roomIndex+1)+' dari 50. Atur strategi dan coba lagi.';$('nextBtn').textContent='ULANGI DARI AWAL ↗'}}
 function burst(x,y,color){for(let i=0;i<18;i++){let a=rand(i+x+y)*Math.PI*2,s=35+rand(i+y)*100;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.7,max:.7,color})}}
 function update(dt){if(state!=='play')return;timeLeft-=dt;if(timeLeft<=0){timeLeft=0;$('timeText').textContent='00:00';finish(false);return}$('timeText').textContent=fmt(timeLeft);
@@ -106,6 +109,8 @@ if(p.y>H+60){p.x=75;p.y=ground-42;p.vy=0;showToast('Coba lagi!');}
 for(let c of crystals){if(!c.got&&Math.hypot(p.x-c.x,p.y-c.y)<28){c.got=true;burst(c.x,c.y,colors[1]);beep(760,.12);showToast(c.key?'Kunci gerbang ditemukan!':'Pecahan cahaya didapat!')}}
 for(let s of stones){if(s.held){s.x=p.x+p.face*29;s.y=p.y-8}}
 if(roomType===2&&stones[0]&&!stones[0].held&&!stones[0].placed){let st=stones[0];if(Math.abs(st.x-(goal.x+goal.w/2))<34){st.placed=true;goal.pressed=true;showToast('Pelat tekanan aktif!');burst(st.x,st.y,colors[1])}}
+if(roomType===5&&sunOrb?.carried){sunOrb.x=p.x+p.face*30;sunOrb.y=p.y-58;}
+if(roomType===5&&sunOrb&&!sunOrb.carried&&!sunOrb.placed&&Math.abs(sunOrb.x-720)<38&&Math.abs(sunOrb.y-(ground-112))<85){sunOrb.placed=true;showToast('Altar cahaya menyala!');burst(720,ground-112,'#ffe89a');beep(820,.2)}
 if(objectiveDone())goal.open=true;
 if(goal.open&&p.x>goal.x-20&&p.y>goal.y-15&&p.y<ground+10)nextRoom();
 for(let q of particles){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.97;q.vy+=100*dt}particles=particles.filter(q=>q.life>0);
@@ -120,6 +125,7 @@ g.fillStyle='#6c8067';g.fillRect(0,ground,W,H-ground);g.fillStyle='#a6b77b';g.fi
 for(let c of crystals)if(!c.got){g.save();g.translate(c.x,c.y);g.rotate(performance.now()/900);g.shadowBlur=18;g.shadowColor='#f4c86a';g.fillStyle='#f4c86a';g.beginPath();g.moveTo(0,-13);g.lineTo(10,0);g.lineTo(0,13);g.lineTo(-10,0);g.closePath();g.fill();g.restore()}
 for(let s of switches){g.fillStyle=s.on?'#8bd7b2':'#b66c62';g.fillRect(s.x-18,s.y-15,36,18);g.fillStyle=s.on?'#d8ffe9':'#f1c7a8';g.beginPath();g.arc(s.x,s.y-20,7,0,Math.PI*2);g.fill();if(!s.on){g.fillStyle='#fff';g.font='12px sans-serif';g.fillText('E',s.x-4,s.y-39)}}
 if(goal&&roomType===2){g.fillStyle=goal.pressed?'#8bd7b2':'#b66c62';g.fillRect(goal.x,goal.y,goal.w,goal.h);g.fillStyle='#f5d27d';g.fillRect(goal.x+5,goal.y-5,goal.w-10,5)}
+if(roomType===5){g.fillStyle='#6b8291';g.fillRect(695,ground-118,50,12);g.fillStyle='#f5d77e';g.fillRect(704,ground-125,32,7);g.fillStyle='#fff1a8';g.font='bold 11px sans-serif';g.fillText('ALTAR',700,ground-135);if(sunOrb){g.save();g.shadowBlur=24;g.shadowColor='#ffe58b';g.fillStyle=sunOrb.placed?'#fff8c9':'#f4c86a';g.beginPath();g.arc(sunOrb.x,sunOrb.y,sunOrb.placed?15:12,0,Math.PI*2);g.fill();g.strokeStyle='#fff1b2';g.lineWidth=3;g.beginPath();g.arc(sunOrb.x,sunOrb.y,20+Math.sin(performance.now()/180)*3,0,Math.PI*2);g.stroke();g.restore()}}
 for(let st of stones){if(!st.held&&!st.placed){g.fillStyle='#aab6c8';g.beginPath();g.arc(st.x,st.y,st.r,0,Math.PI*2);g.fill();g.fillStyle='#e3e8e9';g.beginPath();g.arc(st.x-4,st.y-4,4,0,Math.PI*2);g.fill()}}
 if(goal){g.fillStyle=goal.open?'#e9c77c':'#33445b';g.fillRect(goal.x,goal.y,goal.w,goal.h);g.fillStyle=goal.open?'#fff0b8':'#8c9bae';g.fillRect(goal.x+8,goal.y+8,goal.w-16,goal.h-8);g.fillStyle='#263345';g.beginPath();g.arc(goal.x+goal.w-13,goal.y+goal.h/2,3,0,Math.PI*2);g.fill();g.fillStyle='#f2e5c2';g.font='bold 11px sans-serif';g.fillText(goal.open?'KELUAR':'TERKUNCI',goal.x-7,goal.y-10)}
 if(player){let p=player;g.save();g.translate(p.x,p.y);if(p.face<0)g.scale(-1,1);g.fillStyle='#172638';g.fillRect(-11,-3,9,22);g.fillRect(3,-3,9,22);g.fillStyle='#d5a36d';g.fillRect(-13,-22,26,23);g.fillStyle='#eac18e';g.fillRect(-11,-42,22,22);g.fillStyle='#263246';g.fillRect(-12,-45,24,8);g.fillRect(-10,-50,18,7);g.fillStyle='#273448';g.fillRect(3,-34,3,3);g.fillStyle='#fff';g.fillRect(4,-35,2,2);g.restore()}
