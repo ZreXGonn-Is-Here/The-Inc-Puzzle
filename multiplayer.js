@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, onAuthStateChanged, GoogleAuthProvider, signInWithRedirect, getRedirectResult, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { getDatabase, ref, set, get, update, remove, push, onValue, runTransaction, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -28,20 +28,10 @@ if(!validConfig){
   auth=getAuth(app);db=getDatabase(app);
   // Simpan sesi autentikasi secara lokal agar tetap aktif setelah halaman dibuka ulang.
   authReady=setPersistence(auth,browserLocalPersistence);
-  let redirectCheckDone=false,redirectDiagnostic="Belum masuk.";
-  authReady.then(async()=>{
-   try{
-    const result=await getRedirectResult(auth);
-    if(result?.user){redirectDiagnostic="Google berhasil mengembalikan sesi.";status("authStatus","Berhasil masuk melalui Google sebagai "+(result.user.displayName||result.user.email)+" • Metode: "+authMethodLabel(result.user));}
-    else{redirectDiagnostic="Google kembali, tetapi Firebase menerima hasil redirect kosong (null). Sesi login belum terbentuk.";}
-   }
-   catch(e){redirectDiagnostic="Pemeriksaan hasil Google login gagal: "+(e?.message||String(e))+(e?.code?" ["+e.code+"]":"");}
-   finally{redirectCheckDone=true;if(!user)status("authStatus",redirectDiagnostic);}
-  }).catch(e=>{redirectCheckDone=true;redirectDiagnostic="Inisialisasi sesi gagal: "+(e?.message||String(e))+(e?.code?" ["+e.code+"]":"");status("authStatus",redirectDiagnostic)});
   onAuthStateChanged(auth,async u=>{
    user=u;
    if(u){nameInput.value=u.displayName||nameInput.value;if(u.email)$("mpEmail").value=u.email;status("authStatus","Masuk sebagai "+(u.displayName||u.email)+" • Metode: "+authMethodLabel(u));}
-   else status("authStatus",redirectCheckDone?redirectDiagnostic:"Memeriksa sesi login Google...");
+   else status("authStatus","Belum masuk.");
    const active=!!u;
    ["mpCreate","mpJoin"].forEach(id=>$(id).disabled=!active);
    $("mpLogout").disabled=!active;
@@ -54,7 +44,7 @@ $("mpRegister").onclick=async e=>{
  try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await authReady;const email=readEmail(),password=$("mpPassword").value;if(password.length<6)throw new Error("Kata sandi minimal 6 karakter.");const cred=await createUserWithEmailAndPassword(auth,email,password);await updateProfile(cred.user,{displayName:displayName()});status("authStatus","Akun berhasil dibuat.");}
  catch(e){showError("authStatus",e,"Pendaftaran email gagal")}
 };
-$("mpGoogle").onclick=async e=>{e?.preventDefault();try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await authReady;const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});status("authStatus","Mengalihkan ke Google...");await signInWithRedirect(auth,provider);}catch(e){showError("authStatus",e,"Google login gagal")}};
+$("mpGoogle").onclick=async e=>{e?.preventDefault();try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await authReady;const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});status("authStatus","Membuka login Google...");const result=await signInWithPopup(auth,provider);status("authStatus","Berhasil masuk sebagai "+(result.user.displayName||result.user.email)+" • Metode: "+authMethodLabel(result.user));}catch(e){showError("authStatus",e,"Google login gagal")}};
 $("mpLogin").onclick=async e=>{e?.preventDefault();try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await authReady;const email=readEmail();await signInWithEmailAndPassword(auth,email,$("mpPassword").value);status("authStatus","Berhasil masuk.");}catch(e){showError("authStatus",e,"Login email gagal")}};
 $("mpLogout").onclick=async()=>{try{if(roomId)await leaveRoom();if(auth){await authReady;await signOut(auth);}}catch(e){showError("authStatus",e)}};
 function makeOrder(){const a=Array.from({length:10},(_,i)=>i+1);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
