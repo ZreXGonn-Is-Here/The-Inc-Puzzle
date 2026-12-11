@@ -11,7 +11,7 @@ window.INCPUZZLE_REMOTE_PLAYERS=[];
 const nameInput=$("mpName");
 function displayName(){return (nameInput.value.trim() || user?.displayName || user?.email?.split("@")[0] || "Pemain").slice(0,18)}
 function showError(id,e,where=""){const code=e?.code?` [${e.code}]`:"";const message=e?.message?.replace("Firebase: ","")||String(e);status(id,(where?where+": ":"")+message+code)}
-function readEmail(){const email=$("mpEmail").value.trim();if(!email||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))throw new Error("Format email belum valid. Periksa kolom Email.");return email}
+function readEmail(){const email=$("mpEmail").value.trim();if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error("Format email belum valid. Periksa kolom Email.");return email}
 function authMethodLabel(u){const providers=(u?.providerData||[]).map(p=>p.providerId);if(providers.includes("google.com"))return "Google";if(providers.includes("password"))return "Email dan kata sandi";return providers.length?providers.join(", "):"Belum diketahui"}
 function requireAuth(){if(!user)throw new Error("Masuk ke akun terlebih dahulu.");if(!db)throw new Error("Firebase belum dikonfigurasi. Isi firebase-config.js.");}
 function openLobby(){$("multiScreen").style.display="grid"}
@@ -29,9 +29,9 @@ if(!validConfig){
   // Simpan sesi autentikasi secara lokal agar tetap aktif setelah halaman dibuka ulang.
   authReady=setPersistence(auth,browserLocalPersistence);
   authReady.then(async()=>{
-   const result=await getRedirectResult(auth);
-   if(result?.user)status("authStatus","Berhasil masuk melalui Google sebagai "+(result.user.displayName||result.user.email));
-  }).catch(e=>showError("authStatus",e));
+   try{const result=await getRedirectResult(auth);if(result?.user)status("authStatus","Berhasil masuk melalui Google sebagai "+(result.user.displayName||result.user.email)+" • Metode: "+authMethodLabel(result.user));}
+   catch(e){showError("authStatus",e,"Pemeriksaan hasil Google login gagal")}
+  }).catch(e=>showError("authStatus",e,"Inisialisasi sesi gagal"));
   onAuthStateChanged(auth,async u=>{
    user=u;
    if(u){nameInput.value=u.displayName||nameInput.value;if(u.email)$("mpEmail").value=u.email;status("authStatus","Masuk sebagai "+(u.displayName||u.email)+" • Metode: "+authMethodLabel(u));}
@@ -42,12 +42,14 @@ if(!validConfig){
   });
  }catch(e){status("authStatus","Gagal menginisialisasi Firebase: "+e.message)}
 }
-$("mpRegister").onclick=async()=>{
+$("mpRegister").type="button";$("mpGoogle").type="button";$("mpLogin").type="button";$("mpLogout").type="button";
+$("mpRegister").onclick=async e=>{
+ e?.preventDefault();
  try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await authReady;const email=readEmail(),password=$("mpPassword").value;if(password.length<6)throw new Error("Kata sandi minimal 6 karakter.");const cred=await createUserWithEmailAndPassword(auth,email,password);await updateProfile(cred.user,{displayName:displayName()});status("authStatus","Akun berhasil dibuat.");}
- catch(e){showError("authStatus",e)}
+ catch(e){showError("authStatus",e,"Pendaftaran email gagal")}
 };
-$("mpGoogle").onclick=async()=>{try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await authReady;const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});status("authStatus","Mengalihkan ke Google...");await signInWithRedirect(auth,provider);}catch(e){showError("authStatus",e)}};
-$("mpLogin").onclick=async()=>{try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await authReady;await signInWithEmailAndPassword(auth,$("mpEmail").value.trim(),$("mpPassword").value);status("authStatus","Berhasil masuk.");}catch(e){showError("authStatus",e)}};
+$("mpGoogle").onclick=async e=>{e?.preventDefault();try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await authReady;const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});status("authStatus","Mengalihkan ke Google...");await signInWithRedirect(auth,provider);}catch(e){showError("authStatus",e,"Google login gagal")}};
+$("mpLogin").onclick=async e=>{e?.preventDefault();try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await authReady;const email=readEmail();await signInWithEmailAndPassword(auth,email,$("mpPassword").value);status("authStatus","Berhasil masuk.");}catch(e){showError("authStatus",e,"Login email gagal")}};
 $("mpLogout").onclick=async()=>{try{if(roomId)await leaveRoom();if(auth){await authReady;await signOut(auth);}}catch(e){showError("authStatus",e)}};
 function makeOrder(){const a=Array.from({length:10},(_,i)=>i+1);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function makeId(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<6;i++)s+=chars[Math.floor(Math.random()*chars.length)];return s}
