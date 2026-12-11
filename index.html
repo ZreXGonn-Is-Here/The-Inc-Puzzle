@@ -44,6 +44,24 @@ h1 span{color:var(--gold)}.sub{color:var(--muted);font-size:14px;line-height:1.6
 #desktopHint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font-size:10px;color:#ffffff77;pointer-events:none;white-space:nowrap}
 @media(max-width:650px){.topbar{height:52px}.pill{font-size:10px;padding:7px 9px}main{padding:5px}#gameWrap{width:100%;border-radius:10px;align-self:center}.hud{padding:7px;gap:4px}.hudbox{padding:5px 7px;min-width:62px;border-radius:8px}.hudbox small{font-size:7px}.hudbox strong{font-size:11px}#objective{top:53px;font-size:9px;padding:6px 9px;max-width:65%}.controlbar{bottom:6px;left:6px;right:6px}.ctrl{width:43px;height:42px;border-radius:11px}.ctrl.action{width:52px;font-size:9px}.difficulty{gap:4px}.diff{font-size:9px;padding:10px 1px}.sub{font-size:12px}}
 @media(hover:hover) and (pointer:fine){.controlbar{opacity:.48}.controlbar:hover{opacity:1}}
+
+@media (orientation:portrait) and (max-width:900px){#rotateNotice{display:grid!important}}
+#rotateNotice{display:none;position:fixed;inset:0;z-index:1000;background:#101522;color:#f2f3ee;place-items:center;text-align:center;padding:28px}
+.rotate-card{max-width:340px}.rotate-icon{font-size:56px;color:#f4c86a;display:block;margin-bottom:14px}
+#multiScreen{display:none;position:absolute;inset:0;z-index:8;background:#101522f2;overflow:auto;padding:14px;place-items:center}
+.multi-panel{width:min(900px,100%);max-height:100%;overflow:auto;background:#1b2638;border:1px solid #ffffff24;border-radius:18px;padding:20px}
+.multi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.multi-card{background:#111c2d;border:1px solid #ffffff18;border-radius:12px;padding:14px;min-width:0}
+.multi-input{width:100%;padding:12px;border-radius:9px;border:1px solid #ffffff28;background:#0d1625;color:#fff;margin:6px 0 10px;font:inherit}
+.multi-btn{padding:11px 14px;border-radius:9px;background:#eac36f;color:#172235;font-weight:800;margin:4px 4px 4px 0}
+.multi-btn.alt{background:#2b3c53;color:#fff;border:1px solid #ffffff22}
+.multi-status{font-size:12px;color:#9fb1c7;min-height:18px;margin:8px 0}
+#playerList{display:flex;flex-wrap:wrap;gap:7px}
+.player-chip{padding:7px 10px;background:#263850;border-radius:99px;font-size:11px}
+#chatLog{height:160px;overflow:auto;display:flex;flex-direction:column;gap:6px;font-size:12px;color:#d7e1ec}
+.chat-line{padding:7px 9px;background:#1c2a3d;border-radius:8px;overflow-wrap:anywhere}
+@media(max-width:650px) and (orientation:landscape){.topbar{height:42px}.brand-mark{width:26px;height:26px}.topbar .pill{padding:5px 8px}main{padding:3px}#gameWrap{width:min(100%,calc((100dvh - 48px)*1.7778));max-height:calc(100dvh - 48px)}.panel{padding:14px 20px}.screen{padding:8px}.sub{margin-bottom:10px}.difficulty{margin:10px 0}.menu-foot{margin-top:10px}}
+@media(max-width:700px){.multi-grid{grid-template-columns:1fr}.multi-panel{padding:12px}}
 </style>
 </head>
 <body>
@@ -54,11 +72,20 @@ h1 span{color:var(--gold)}.sub{color:var(--muted);font-size:14px;line-height:1.6
 <div class="hud" id="hud" style="display:none"><div class="hudgroup"><div class="hudbox"><small>RUANGAN</small><strong id="roomText">01 / 50</strong></div><div class="hudbox"><small>TINGKAT</small><strong id="diffText">NORMAL</strong></div></div><div class="hudbox"><small>WAKTU</small><strong id="timeText">15:00</strong></div></div>
 <div id="objective" style="display:none">Cari jalan keluar.</div><div id="toast"></div>
 <div class="controlbar" id="controls" style="display:none"><div class="pad"><button class="ctrl" data-hold="left">◀</button><button class="ctrl" data-hold="right">▶</button></div><div class="actions"><button class="ctrl action" data-action="jump">LOMPAT</button><button class="ctrl action" data-action="interact">AKSI</button><button class="ctrl action" data-action="stone">BATU</button></div></div>
-<div id="menuScreen" class="screen"><div class="panel"><div class="eyebrow">PETUALANGAN TEKA-TEKI</div><h1>MAZE <span>50</span></h1><p class="sub">Lima puluh ruangan. Setiap pintu menyimpan teka-teki. Temukan petunjuk, gunakan akal, dan terus maju.</p><div class="eyebrow">PILIH TINGKAT KESULITAN</div><div class="difficulty" id="difficulty"><button class="diff" data-diff="Mudah">MUDAH</button><button class="diff active" data-diff="Normal">NORMAL</button><button class="diff" data-diff="Sulit">SULIT</button><button class="diff" data-diff="Insane">INSANE</button><button class="diff" data-diff="Hell">HELL</button></div><button class="primary" id="startBtn">MULAI PETUALANGAN ↗</button><div class="menu-foot"><button class="secondary" id="howBtn">CARA BERMAIN</button><button class="secondary" id="continueBtn">LANJUTKAN</button></div><p style="font-size:10px;color:#8190a5;margin:18px 0 0">PROTOTIPE WEB • PROGRES TERSIMPAN DI PERANGKAT</p></div></div>
+<div id="menuScreen" class="screen"><div class="panel"><div class="eyebrow">PETUALANGAN TEKA-TEKI</div><h1>MAZE <span>50</span></h1><p class="sub">Lima puluh ruangan. Setiap pintu menyimpan teka-teki. Temukan petunjuk, gunakan akal, dan terus maju.</p><div class="eyebrow">PILIH TINGKAT KESULITAN</div><div class="difficulty" id="difficulty"><button class="diff" data-diff="Mudah">MUDAH</button><button class="diff active" data-diff="Normal">NORMAL</button><button class="diff" data-diff="Sulit">SULIT</button><button class="diff" data-diff="Insane">INSANE</button><button class="diff" data-diff="Hell">HELL</button></div><button class="primary" id="startBtn">MAIN SOLO ↗</button><button class="primary" id="openMultiBtn" style="margin-top:9px;background:linear-gradient(100deg,#8bd7b2,#63b9a0)">MULTIPLAYER • BUAT / GABUNG RUANG</button><div class="menu-foot"><button class="secondary" id="howBtn">CARA BERMAIN</button><button class="secondary" id="continueBtn">LANJUTKAN</button></div><p style="font-size:10px;color:#8190a5;margin:18px 0 0">PROTOTIPE WEB • PROGRES TERSIMPAN DI PERANGKAT</p></div></div>
+<div id="multiScreen"><div class="multi-panel">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div class="eyebrow">MODE KERJA SAMA</div><h2 style="margin:6px 0 12px;font-family:'Space Grotesk'">MULTIPLAYER</h2></div><button class="secondary" id="closeMultiBtn">TUTUP ✕</button></div>
+<div class="multi-grid">
+<section class="multi-card"><h3 style="margin-top:0">Akun pemain</h3><label>Nama pemain</label><input class="multi-input" id="mpName" maxlength="18" placeholder="Nama panggilan"><label>Email</label><input class="multi-input" id="mpEmail" type="email" placeholder="email@example.com"><label>Kata sandi</label><input class="multi-input" id="mpPassword" type="password" minlength="6" placeholder="Minimal 6 karakter"><button class="multi-btn" id="mpRegister">DAFTAR</button><button class="multi-btn alt" id="mpLogin">MASUK</button><button class="multi-btn alt" id="mpLogout">KELUAR AKUN</button><div class="multi-status" id="authStatus">Belum masuk.</div></section>
+<section class="multi-card"><h3 style="margin-top:0">Ruang permainan</h3><button class="multi-btn" id="mpCreate">＋ BUAT RUANG</button><label>Masukkan Room ID</label><input class="multi-input" id="mpRoomId" maxlength="6" placeholder="Contoh: A7K2Q9" style="text-transform:uppercase"><button class="multi-btn alt" id="mpJoin">GABUNG RUANG</button><div class="multi-status" id="roomStatus">Masuk akun untuk membuat atau bergabung.</div><div style="font-size:11px;color:#aab6c8;margin:10px 0">ROOM ID: <strong id="activeRoom">—</strong> • PEMAIN: <strong id="playerCount">0/8</strong></div><div id="playerList"></div><button class="multi-btn" id="mpPlay" disabled>MULAI BERMAIN</button><button class="multi-btn alt" id="mpLeave">KELUAR RUANG</button></section>
+<section class="multi-card" style="grid-column:1/-1"><h3 style="margin-top:0">Chat ruang</h3><div id="chatLog"></div><div style="display:flex;gap:6px;margin-top:8px"><input class="multi-input" id="chatInput" maxlength="180" placeholder="Tulis pesan..." style="margin:0"><button class="multi-btn" id="chatSend">KIRIM</button></div></section>
+</div><p style="font-size:10px;color:#8294aa;margin-bottom:0">Multiplayer memerlukan konfigurasi Firebase milik pemilik game. Jangan masukkan kata sandi akun lain.</p>
+</div></div>
 <div id="pauseScreen" class="screen"><div class="panel"><div class="eyebrow">ISTIRAHAT SEJENAK</div><h1 style="font-size:42px">DIJEDA</h1><p class="sub">Petualanganmu menunggu.</p><button class="primary" id="resumeBtn">LANJUTKAN</button><div class="menu-foot"><button class="secondary" id="restartBtn">ULANGI PETUALANGAN</button><button class="secondary" id="menuBtn">MENU UTAMA</button></div></div></div>
 <div id="finishScreen" class="screen"><div class="panel"><div class="eyebrow" id="finishEyebrow">RUANGAN SELESAI</div><h1 id="finishTitle" style="font-size:42px">HEBAT!</h1><p class="sub" id="finishText">Satu langkah lebih dekat.</p><button class="primary" id="nextBtn">RUANGAN BERIKUTNYA ↗</button><div class="menu-foot"><button class="secondary" id="finishMenuBtn">MENU UTAMA</button></div></div></div>
 </div></main>
 </div>
+<div id="rotateNotice"><div class="rotate-card"><span class="rotate-icon">↻</span><h2>Putar perangkatmu</h2><p>MAZE 50 dirancang untuk dimainkan dalam posisi landscape (horizontal).</p></div></div>
 <script>
 (()=>{
 'use strict';
@@ -76,7 +103,7 @@ function fmt(t){let s=Math.max(0,Math.ceil(t));return String(Math.floor(s/60)).p
 function best(){try{return Number(localStorage.getItem('maze50_best_'+difficulty)||0)}catch(e){return 0}}
 function save(){try{localStorage.setItem('maze50_save',JSON.stringify({difficulty,roomOrder,roomIndex,timeLeft}))}catch(e){}}
 function updateBest(){let n=Math.min(50,roomIndex+1),b=best();if(n>b){try{localStorage.setItem('maze50_best_'+difficulty,String(n))}catch(e){}}$('bestPill').textContent='REKOR: '+Math.max(best(),n)+'/50'}
-function start(newRun=true){difficulty=difficulty||'Normal';timeLimit=durations[difficulty];if(newRun){roomOrder=Array.from({length:50},(_,i)=>i+1);for(let i=49;i>0;i--){let j=Math.floor(Math.random()*(i+1));[roomOrder[i],roomOrder[j]]=[roomOrder[j],roomOrder[i]]}roomIndex=0;timeLeft=timeLimit}else{let s;try{s=JSON.parse(localStorage.getItem('maze50_save')||'null')}catch(e){}if(s&&s.roomOrder?.length===50){difficulty=s.difficulty;timeLimit=durations[difficulty];roomOrder=s.roomOrder;roomIndex=clamp(s.roomIndex,0,49);timeLeft=s.timeLeft||timeLimit}else{return start(true)}}
+function start(newRun=true){try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}difficulty=difficulty||'Normal';timeLimit=durations[difficulty];if(newRun){roomOrder=Array.from({length:50},(_,i)=>i+1);for(let i=49;i>0;i--){let j=Math.floor(Math.random()*(i+1));[roomOrder[i],roomOrder[j]]=[roomOrder[j],roomOrder[i]]}roomIndex=0;timeLeft=timeLimit}else{let s;try{s=JSON.parse(localStorage.getItem('maze50_save')||'null')}catch(e){}if(s&&s.roomOrder?.length===50){difficulty=s.difficulty;timeLimit=durations[difficulty];roomOrder=s.roomOrder;roomIndex=clamp(s.roomIndex,0,49);timeLeft=s.timeLeft||timeLimit}else{return start(true)}}
 $('menuScreen').style.display='none';$('pauseScreen').style.display='none';$('finishScreen').style.display='none';$('hud').style.display='flex';$('objective').style.display='block';$('controls').style.display='flex';$('diffText').textContent=difficulty.toUpperCase();state='play';loadRoom();lastTime=performance.now()}
 function loadRoom(){roomNo=roomOrder[roomIndex];roomType=(roomNo-1)%6;roomSolved=false;player={x:75,y:ground-42,vx:0,vy:0,w:28,h:42,onGround:false,face:1,stones:15,invuln:0};platforms=[{x:0,y:ground,w:W,h:100},{x:160+rand(roomNo)*90,y:365,w:150,h:18},{x:420+rand(roomNo+4)*100,y:300,w:150,h:18},{x:690+rand(roomNo+8)*90,y:370,w:140,h:18}];crystals=[];switches=[];stones=[];particles=[];
 let count=2+Math.floor(rand(roomNo+20)*3);
@@ -147,7 +174,10 @@ window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','A
 window.addEventListener('keyup',e=>keys[e.code]=false);window.addEventListener('blur',()=>{move.left=move.right=false;keys={}});
 $('bestPill').textContent='REKOR: '+best()+'/50';
 try{let s=JSON.parse(localStorage.getItem('maze50_save')||'null');$('continueBtn').style.display=s&&s.roomOrder?.length===50?'inline-block':'none'}catch(e){$('continueBtn').style.display='none'}
+window.MAZE50_START_MULTIPLAYER=()=>start(true);
+window.MAZE50_GET_LOCAL_PLAYER=()=>player?{x:player.x,y:player.y,room:roomNo,active:state==='play'}:null;
 requestAnimationFrame(loop);
 })();
 </script>
+<script type="module" src="./multiplayer.js"></script>
 </body></html>
