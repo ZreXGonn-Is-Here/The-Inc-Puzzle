@@ -10,7 +10,12 @@ let auth=null,db=null,user=null,roomId=null,roomUnsub=null,roomData=null,posTime
 window.INCPUZZLE_REMOTE_PLAYERS=[];
 window.INCPUZZLE_LOCAL_NAME="Pemain";
 const nameInput=$("mpName");
-function displayName(){return (nameInput.value.trim() || user?.displayName || user?.email?.split("@")[0] || "Pemain").slice(0,18)}
+function displayName(){
+ const profileName=$("profileUsername")?.value?.trim();
+ const name=(profileName||user?.displayName||nameInput.value.trim()||user?.email?.split("@")[0]||"Pemain").slice(0,18);
+ window.INCPUZZLE_LOCAL_NAME=name;
+ return name;
+}
 function showError(id,e,where=""){const code=e?.code?` [${e.code}]`:"";const message=e?.message?.replace("Firebase: ","")||String(e);status(id,(where?where+": ":"")+message+code)}
 function readEmail(){const email=$("mpEmail").value.trim();if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error("Format email belum valid. Periksa kolom Email.");return email}
 function authMethodLabel(u){const providers=(u?.providerData||[]).map(p=>p.providerId);if(providers.includes("google.com"))return "Google";if(providers.includes("password"))return "Email dan kata sandi";return providers.length?providers.join(", "):"Belum diketahui"}
@@ -32,10 +37,10 @@ if(!validConfig){
   authReady=setPersistence(auth,browserLocalPersistence);
   onAuthStateChanged(auth,async u=>{
    user=u;
-   window.INCPUZZLE_LOCAL_NAME=(u?.displayName||u?.email?.split("@")[0]||"Pemain").slice(0,18);
    const guestPanel=$("authGuestPanel"),profilePanel=$("authProfilePanel"),topAccount=$("accountTopBtn");
    if(u){
     nameInput.value=u.displayName||nameInput.value||u.email?.split("@")[0]||"Pemain";
+    window.INCPUZZLE_LOCAL_NAME=(u.displayName||nameInput.value||u.email?.split("@")[0]||"Pemain").slice(0,18);
     if(u.email)$("mpEmail").value=u.email;
     const shownName=u.displayName||u.email?.split("@")[0]||"Pemain";
     $("profileUsername").value=shownName;
@@ -61,7 +66,7 @@ if(!validConfig){
 $("mpRegister").type="button";$("mpGoogle").type="button";$("mpLogin").type="button";$("mpLogout").type="button";
 $("mpRegister").onclick=async e=>{
  e?.preventDefault();
- try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await authReady;const email=readEmail(),password=$("mpPassword").value;if(password.length<6)throw new Error("Kata sandi minimal 6 karakter.");const cred=await createUserWithEmailAndPassword(auth,email,password);await updateProfile(cred.user,{displayName:displayName()});status("authStatus","Akun berhasil dibuat.");}
+ try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await authReady;const email=readEmail(),password=$("mpPassword").value;if(password.length<6)throw new Error("Kata sandi minimal 6 karakter.");const cred=await createUserWithEmailAndPassword(auth,email,password);const newName=(nameInput.value.trim()||cred.user.email?.split("@")[0]||"Pemain").slice(0,18);await updateProfile(cred.user,{displayName:newName});nameInput.value=newName;$("profileUsername").value=newName;window.INCPUZZLE_LOCAL_NAME=newName;status("authStatus","Akun berhasil dibuat.");}
  catch(e){showError("authStatus",e,"Pendaftaran email gagal")}
 };
 $("mpGoogle").onclick=async e=>{e?.preventDefault();try{if(!auth)throw new Error("Firebase belum dikonfigurasi.");await authReady;const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});status("authStatus","Membuka login Google...");const result=await signInWithPopup(auth,provider);status("authStatus","Berhasil masuk sebagai "+(result.user.displayName||result.user.email)+" • Metode: "+authMethodLabel(result.user));}catch(e){showError("authStatus",e,"Google login gagal")}};
@@ -74,6 +79,7 @@ $("saveProfileName").onclick=async()=>{
   if(nextName.length<3||nextName.length>18)throw new Error("Username harus 3–18 karakter.");
   await updateProfile(user,{displayName:nextName});
   nameInput.value=nextName;
+  $("mpName").value=nextName;
   window.INCPUZZLE_LOCAL_NAME=nextName;
   $("profileName").textContent=nextName;
   $("accountTopBtn").textContent="AKUN • "+nextName;
