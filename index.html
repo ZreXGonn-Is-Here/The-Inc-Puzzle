@@ -99,7 +99,7 @@ const B=[
 ['HUTAN BERKABUT','#263b32','#9dc9a0'],['DESA TERLANTAR','#403a32','#d0a978'],['DANAU MATI','#243c43','#83c7c4'],['PEMAKAMAN TUA','#343442','#b6a8d7'],['HUTAN MERAH','#482c31','#e29b83'],['TAMBANG BAWAH TANAH','#393832','#d4bd83'],['RERUNTUHAN KUNO','#3b3b32','#d2c28a'],['RAWA HITAM','#263a35','#9bc5a2'],['PEGUNUNGAN BEKU','#293c4b','#9fd8e8'],['DIMENSI TERLARANG','#30283e','#c2a0ed']
 ];
 const duration={Mudah:1200,Normal:900,Sulit:600,Insane:420,Hell:300};
-let sprinting=false,walkClock=0,teamPlayers=2,teamPaths=[],teamSyncCd=0;let state='menu',diff='Normal',gameMode='normal',activePalette=null,time=900,order=[],idx=0,biome=0,player,camera={x:0,y:0},walls=[],decor=[],items=[],switches=[],guards=[],exit,sequence=[],seqAt=0,move={},keys={},last=0,scareCd=0,scareTimer=0,toastT=0,sound=true,audio=null,particles=[],musicAudio=null,stepAudio=null,screamAudio=null,giantAudio=null,jumpscareAudio=null,tensionAudio=null,stepsPlaying=false,avatarColor='#2878d0',zombieScreamCd=0,giantActive=false,giantTime=0,giantNext=120,giant=null,giantWander=0,giantWanderDir=0,giantWanderTurn=0,hardcoreHidden=false;
+let sprinting=false,walkClock=0,teamPlayers=2,teamSlot=0,teamPaths=[],teamSyncCd=0;let state='menu',diff='Normal',gameMode='normal',activePalette=null,time=900,order=[],idx=0,biome=0,player,camera={x:0,y:0},walls=[],decor=[],items=[],switches=[],guards=[],exit,sequence=[],seqAt=0,move={},keys={},last=0,scareCd=0,scareTimer=0,toastT=0,sound=true,audio=null,particles=[],musicAudio=null,stepAudio=null,screamAudio=null,giantAudio=null,jumpscareAudio=null,tensionAudio=null,stepsPlaying=false,avatarColor='#2878d0',zombieScreamCd=0,giantActive=false,giantTime=0,giantNext=120,giant=null,giantWander=0,giantWanderDir=0,giantWanderTurn=0,hardcoreHidden=false;
 function rand(n){let x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
 function fmt(seconds){seconds=Math.max(0,Math.ceil(seconds));return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')}
 function say(t){$('toast').textContent=t;$('toast').classList.add('show');toastT=2.5}
@@ -111,8 +111,8 @@ function syncFootsteps(movingNow){if(!sound||state!=='play'||!movingNow){if(step
 function playZombieScream(distance){if(!sound||zombieScreamCd>0)return;initAudio();screamAudio.pause();screamAudio.currentTime=0;screamAudio.volume=clamp(.18+(1-distance/340)*.72,.18,.9);screamAudio.play().catch(()=>{});zombieScreamCd=8}
 function toggleAudio(){sound=!sound;$('soundBtn').textContent='♫ SUARA: '+(sound?'ON':'OFF');if(!sound){[musicAudio,stepAudio,screamAudio,giantAudio,jumpscareAudio,tensionAudio].forEach(a=>{if(a){a.pause();a.currentTime=0}});stepsPlaying=false}else startMusic()}
 function obstacle(x,y,w,h,t){walls.push({x,y,w,h,t})}
-function start(fresh=true,shared=null,requestedMode=null,memberCount=2){
- if(requestedMode)gameMode=requestedMode;teamPlayers=clamp(memberCount||2,2,8);
+function start(fresh=true,shared=null,requestedMode=null,memberCount=2,memberSlot=0){
+ if(requestedMode)gameMode=requestedMode;teamPlayers=clamp(memberCount||2,2,8);teamSlot=clamp(memberSlot||0,0,7);
  try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
  startMusic();
  if(fresh){if(gameMode==='hardcore'){order=[1,2];idx=0;time=1200}else{order=Array.isArray(shared)&&shared.length===10?shared.slice():[1,2,3,4,5,6,7,8,9,10];if(!(Array.isArray(shared)&&shared.length===10)){for(let i=9;i>0;i--){let j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}}idx=0;time=duration[diff]}}
@@ -124,7 +124,7 @@ function load(){
  player={x:150,y:WH-180,size:28,dir:'down',speed:190,inv:2};exit={x:WW-180,y:WH-180,w:72,h:90,open:false};
  obstacle(0,0,WW,40,'wall');obstacle(0,WH-40,WW,40,'wall');obstacle(0,0,40,WH,'wall');obstacle(WW-40,0,40,WH,'wall');
  if(gameMode==='teammate'){
-  activePalette=['LABIRIN KERJA SAMA','#263849','#8bd7b2'];player.x=150;player.y=WH/2;player.speed=190;teamPaths=[0,0,0,0];teamSyncCd=0;
+  activePalette=['LABIRIN KERJA SAMA','#263849','#8bd7b2'];player.x=150+(teamSlot%4)*34;player.y=WH/2+Math.floor(teamSlot/4)*54;player.speed=190;teamPaths=[0,0,0,0];teamSyncCd=0;
   obstacle(350,300,18,500,'maze');obstacle(350,950,18,550,'maze');obstacle(1080,300,18,500,'maze');obstacle(1080,950,18,550,'maze');for(let n=0;n<3;n++)obstacle(350,560+n*280,748,16,'maze');
   for(let n=0;n<4;n++){const y=430+n*280;items.push({type:'teamStone',x:500,y,id:n});switches.push({type:'teamPlate',x:950,y,id:n,on:false});}
   obstacle(1210,250,18,500,'maze');obstacle(1210,950,18,600,'maze');obstacle(2240,250,18,500,'maze');obstacle(2240,950,18,600,'maze');
@@ -222,7 +222,7 @@ let x=(move.right||keys.KeyD||keys.ArrowRight?1:0)-(move.left||keys.KeyA||keys.A
   }
  if(gameMode!=='teammate'&&player.inv<=0&&!hardcoreHidden){for(const q of guards){let d=D(player,q),a=Math.atan2(player.y-q.y,player.x-q.x),sp=q.speed*(d<430?1.3:.55),gx=q.x+Math.cos(a)*sp*dt,gy=q.y+Math.sin(a)*sp*dt;q.dir=Math.abs(gx-q.x)>Math.abs(gy-q.y)?(gx>q.x?'right':'left'):(gy>q.y?'down':'up');if(!collision(gx,gy,q.zombie?13:q.size*.8)){q.x=gx;q.y=gy}if(q.zombie&&d<340)playZombieScream(d);if(d<(q.zombie?27:q.size+17)){scare(q.zombie?'Zombie menangkapmu.':'Penjaga '+q.kind.toLowerCase()+' menangkapmu.');break}}}
  camera.x=clamp(player.x-W/2,0,WW-W);camera.y=clamp(player.y-H/2,0,WH-H);
- if(exit.open&&D(player,{x:exit.x+36,y:exit.y+45})<55){idx++;if(idx>=10)finish(true);else{load();say('Memasuki biome baru.')}}if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('show')}
+ if(exit.open&&D(player,{x:exit.x+36,y:exit.y+45})<55){if(gameMode==='teammate')finish(true);else{idx++;if(idx>=10)finish(true);else{load();say('Memasuki biome baru.')}}}if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('show')}
 }
 function roundedBlock(x,y,w,h,r,fill,stroke){g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=fill;g.fill();if(stroke){g.lineWidth=2;g.strokeStyle=stroke;g.stroke()}}
 function drawPlayer(x,y){
@@ -279,7 +279,7 @@ document.querySelectorAll('[data-hold]').forEach(b=>{let k=b.dataset.hold,down=e
 document.querySelectorAll('#controls button').forEach(b=>{b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('selectstart',e=>e.preventDefault())});
 document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();interact()}));
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='ShiftLeft'||e.code==='ShiftRight')sprinting=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if((e.code==='KeyE'||e.code==='Enter')&&state==='play')interact();if(e.code==='Escape'){state==='play'?pause():state==='pause'?resume():null}});window.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')sprinting=false});window.addEventListener('blur',()=>{keys={};move={};sprinting=false;$('sprintBtn').classList.remove('active')});
-window.INCPUZZLE_START_MULTIPLAYER=(shared,mode,count)=>start(true,shared,mode,count);window.INCPUZZLE_APPLY_TEAM_STATE=applyTeamSnapshot;window.INCPUZZLE_GET_LOCAL_PLAYER=()=>player?{x:Math.round(player.x),y:Math.round(player.y),room:biome+1,active:state==='play'}:null;
+window.INCPUZZLE_START_MULTIPLAYER=(shared,mode,count,slot)=>start(true,shared,mode,count,slot);window.INCPUZZLE_APPLY_TEAM_STATE=applyTeamSnapshot;window.INCPUZZLE_GET_LOCAL_PLAYER=()=>player?{x:Math.round(player.x),y:Math.round(player.y),room:biome+1,active:state==='play'}:null;
 $('bestPill').textContent='10 BIOME';$('continueBtn').style.display='inline-block';
 // Siapkan dunia awal sebelum frame pertama. Tanpa ini, draw() membaca exit yang belum dibuat dan loop berhenti.
 order=[1,2,3,4,5,6,7,8,9,10];idx=0;load();state='menu';last=performance.now();
