@@ -125,10 +125,10 @@ function load(){
  obstacle(0,0,WW,40,'wall');obstacle(0,WH-40,WW,40,'wall');obstacle(0,0,40,WH,'wall');obstacle(WW-40,0,40,WH,'wall');
  if(gameMode==='teammate'){
   activePalette=['LABIRIN KERJA SAMA','#263849','#8bd7b2'];player.x=150+(teamSlot%4)*34;player.y=WH/2+Math.floor(teamSlot/4)*54;player.speed=190;teamPaths=[0,0,0,0];teamSyncCd=0;
-  obstacle(350,300,18,500,'maze');obstacle(350,950,18,550,'maze');obstacle(1080,300,18,500,'maze');obstacle(1080,950,18,550,'maze');for(let n=0;n<3;n++)obstacle(350,560+n*280,748,16,'maze');
-  for(let n=0;n<4;n++){const y=430+n*280;items.push({type:'teamStone',x:500,y,id:n});switches.push({type:'teamPlate',x:950,y,id:n,on:false});}
+  obstacle(350,300,18,500,'maze');obstacle(350,950,18,550,'maze');obstacle(1080,300,18,500,'maze');obstacle(1080,950,18,550,'maze');for(let n=0;n<3;n++){const yy=560+n*280;obstacle(350,yy,95,16,'maze');obstacle(545,yy,553,16,'maze');}
+  for(let n=0;n<4;n++){const y=430+n*280;items.push({type:'teamStone',x:650,y,id:n});switches.push({type:'teamPlate',x:950,y,id:n,on:false});}
   obstacle(1210,250,18,500,'maze');obstacle(1210,950,18,600,'maze');obstacle(2240,250,18,500,'maze');obstacle(2240,950,18,600,'maze');
-  for(let lane=0;lane<4;lane++){const y=390+lane*330;if(lane>0)obstacle(1228,y-145,1000,14,'maze');if(lane<3)obstacle(1228,y+145,1000,14,'maze');const safeOrders=[[0,2,1,3],[1,3,0,2],[2,0,3,1],[3,1,2,0]][lane];for(let step=0;step<4;step++)for(let option=0;option<4;option++){const x=1390+step*205,ty=y+(option-1.5)*48;decor.push({type:'teamTile',x,y:ty,w:54,h:38,lane,step,option,safe:option===safeOrders[step],done:false});}switches.push({type:'teamTorch',x:2180,y,id:lane,on:false});}
+  for(let lane=0;lane<4;lane++){const y=390+lane*330;if(lane>0){obstacle(1228,y-145,55,14,'maze');obstacle(1373,y-145,855,14,'maze')}if(lane<3){obstacle(1228,y+145,55,14,'maze');obstacle(1373,y+145,855,14,'maze')}const safeOrders=[[0,2,1,3],[1,3,0,2],[2,0,3,1],[3,1,2,0]][lane];for(let step=0;step<4;step++)for(let option=0;option<4;option++){const x=1390+step*205,ty=y+(option-1.5)*48;decor.push({type:'teamTile',x,y:ty,w:54,h:38,lane,step,option,safe:option===safeOrders[step],done:false});}switches.push({type:'teamTorch',x:2180,y,id:lane,on:false});}
   exit={x:2300,y:WH/2-45,w:60,h:90,open:false};guards=[];$('roomText').textContent=teamPlayers+' PEMAIN';$('diffText').textContent='TEAM';$('objective').textContent='Labirin kerja sama — Dorong 4 batu ke tombol, lewati 4 jalur pijakan, lalu nyalakan semua obor.';try{localStorage.removeItem('incpuzzle_save')}catch(e){}return;
  }
  if(gameMode==='hardcore'){
