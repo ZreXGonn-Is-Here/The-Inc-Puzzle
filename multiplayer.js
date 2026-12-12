@@ -97,6 +97,7 @@ $("profileResetPassword").onclick=async()=>{
  }catch(e){showError("authStatus",e,"Reset kata sandi gagal")}
 };
 $("mpLogout").onclick=async()=>{try{if(roomId)await leaveRoom();if(auth){await authReady;await signOut(auth);}}catch(e){showError("authStatus",e)}};
+window.INCPUZZLE_TEAM_SYNC=async snapshot=>{try{if(!db||!roomId||!user||!snapshot)return;await update(ref(db,"rooms/"+roomId+"/game/teamState"),{...snapshot,updatedBy:user.uid,updatedAt:Date.now()})}catch(e){}};
 function makeOrder(){const a=Array.from({length:10},(_,i)=>i+1);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function makeId(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<6;i++)s+=chars[Math.floor(Math.random()*chars.length)];return s}
 function playerRecord(){return {uid:user.uid,name:displayName(),x:150,y:1620,room:1,active:false,joinedAt:Date.now()}}
@@ -121,9 +122,10 @@ function listenRoom(id){
    if(game.startedAt&&game.startedAt!==lastStartedAt){
     lastStartedAt=game.startedAt;
     $("multiScreen").style.display="none";
-    window.INCPUZZLE_START_MULTIPLAYER?.(game.roomOrder,game.mode||"normal");
+    window.INCPUZZLE_START_MULTIPLAYER?.(game.roomOrder,game.mode||"normal",Object.keys(roomData.players||{}).length);
    }
    if(game.mode)$("mpGameMode").value=game.mode;
+   if(game.teamState&&game.teamState.updatedBy!==user?.uid)window.INCPUZZLE_APPLY_TEAM_STATE?.(game.teamState);
 
  });
  const playerRef=ref(db,"rooms/"+id+"/players/"+user.uid);
@@ -174,8 +176,8 @@ $("mpPlay").onclick=async()=>{
  try{
   if(!roomId||!user||!roomData)return;
   if(roomData.host!==user.uid)throw new Error("Hanya host yang bisa memulai permainan dan memilih mode.");
-  const mode=$("mpGameMode").value==="hardcore"?"hardcore":"normal";
-  await update(ref(db,"rooms/"+roomId+"/game"),{mode,startedAt:Date.now()});
+  const selected=$("mpGameMode").value;const mode=selected==="hardcore"?"hardcore":selected==="teammate"?"teammate":"normal";const memberCount=Object.keys(roomData.players||{}).length;if(mode==="teammate"&&memberCount<2)throw new Error("Teammate Maze membutuhkan minimal 2 pemain di room.");
+  await update(ref(db,"rooms/"+roomId+"/game"),{mode,teamPlayers:memberCount,teamState:null,startedAt:Date.now()});
  }catch(e){showError("roomStatus",e,"Gagal memulai permainan")}
 };
 async function sendChat(){
