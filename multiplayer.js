@@ -1,12 +1,13 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, setPersistence, browserLocalPersistence, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { getDatabase, ref, set, get, update, remove, push, onValue, runTransaction, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const $ = id => document.getElementById(id);
 const status = (id,msg) => { const el=$(id); if(el) el.textContent=msg; };
 const validConfig = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("ISI_") && firebaseConfig.projectId && !firebaseConfig.projectId.startsWith("ISI_") && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("ISI_");
-let auth=null,db=null,user=null,roomId=null,roomUnsub=null,roomData=null,posTimer=null,lastSent=0,authReady=Promise.resolve();
+let auth=null,db=null,functions=null,user=null,roomId=null,roomUnsub=null,roomData=null,posTimer=null,lastSent=0,authReady=Promise.resolve(),bossTickTimer=null;
 let lastStartedAt=0;
 window.INCPUZZLE_REMOTE_PLAYERS=[];
 window.INCPUZZLE_LOCAL_NAME="Pemain";
@@ -33,7 +34,7 @@ if(!validConfig){
 }else{
  try{
   const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
-  auth=getAuth(app);db=getDatabase(app);
+  auth=getAuth(app);db=getDatabase(app);functions=getFunctions(app);
   // Simpan sesi autentikasi secara lokal agar tetap aktif setelah halaman dibuka ulang.
   authReady=setPersistence(auth,browserLocalPersistence);
   onAuthStateChanged(auth,async u=>{
@@ -97,7 +98,14 @@ $("profileResetPassword").onclick=async()=>{
  }catch(e){showError("authStatus",e,"Reset kata sandi gagal")}
 };
 $("mpLogout").onclick=async()=>{try{if(roomId)await leaveRoom();if(auth){await authReady;await signOut(auth);}}catch(e){showError("authStatus",e)}};
+window.INCPUZZLE_LOCAL_UID=()=>user?.uid||'';
 window.INCPUZZLE_TEAM_SYNC=async snapshot=>{try{if(!db||!roomId||!user||!snapshot)return;await update(ref(db,"rooms/"+roomId+"/game/teamState"),{...snapshot,updatedBy:user.uid,updatedAt:Date.now()})}catch(e){}};
+const callBossStart=()=>httpsCallable(functions,"startBoss")({roomId});
+const callBossAttack=payload=>httpsCallable(functions,"bossAttack")({roomId,...payload});
+const callBossTick=()=>httpsCallable(functions,"bossTick")({roomId});
+window.INCPUZZLE_BOSS_START=async()=>{if(!functions||!roomId||!user||roomData?.host!==user.uid)return;try{await callBossStart()}catch(e){if(!String(e.message).includes("already"))console.warn("Boss start:",e.message)}};
+window.INCPUZZLE_BOSS_ATTACK=async(kind,x,y,dir)=>{if(!functions||!roomId||!user)throw new Error("Multiplayer belum siap");return callBossAttack({kind,x,y,dir,attackId:user.uid+"_"+Date.now()+"_"+Math.random().toString(36).slice(2)})};
+window.INCPUZZLE_BOSS_TICK=async()=>{if(!functions||!roomId||!user||roomData?.host!==user.uid)return;try{await callBossTick()}catch(e){console.warn("Boss tick:",e.message)}};
 function makeOrder(){const a=Array.from({length:10},(_,i)=>i+1);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function makeId(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<6;i++)s+=chars[Math.floor(Math.random()*chars.length)];return s}
 function playerRecord(){return {uid:user.uid,name:displayName(),x:150,y:1620,room:1,active:false,joinedAt:Date.now()}}
@@ -126,9 +134,12 @@ function listenRoom(id){
    }
    if(game.mode)$("mpGameMode").value=game.mode;
    if(game.teamState&&game.teamState.updatedBy!==user?.uid)window.INCPUZZLE_APPLY_TEAM_STATE?.(game.teamState);
+   if(game.boss)window.INCPUZZLE_APPLY_BOSS_STATE?.(game.boss);
 
  });
  const playerRef=ref(db,"rooms/"+id+"/players/"+user.uid);
+ if(bossTickTimer)clearInterval(bossTickTimer);
+ bossTickTimer=setInterval(()=>{if(roomId===id&&roomData?.host===user?.uid&&roomData?.game?.mode==="teammate"&&roomData?.game?.boss?.active&&!roomData?.game?.boss?.defeated)window.INCPUZZLE_BOSS_TICK?.()},1000);
  onDisconnect(playerRef).remove().catch(()=>{});
  if(posTimer)clearInterval(posTimer);
  posTimer=setInterval(async()=>{
@@ -177,7 +188,7 @@ $("mpPlay").onclick=async()=>{
   if(!roomId||!user||!roomData)return;
   if(roomData.host!==user.uid)throw new Error("Hanya host yang bisa memulai permainan dan memilih mode.");
   const selected=$("mpGameMode").value;const mode=selected==="hardcore"?"hardcore":selected==="teammate"?"teammate":"normal";const memberCount=Object.keys(roomData.players||{}).length;if(mode==="teammate"&&memberCount<2)throw new Error("Teammate Maze membutuhkan minimal 2 pemain di room.");
-  await update(ref(db,"rooms/"+roomId+"/game"),{mode,teamPlayers:memberCount,teamState:null,startedAt:Date.now()});
+  await update(ref(db,"rooms/"+roomId+"/game"),{mode,teamPlayers:memberCount,teamState:null,boss:null,startedAt:Date.now()});
  }catch(e){showError("roomStatus",e,"Gagal memulai permainan")}
 };
 async function sendChat(){
