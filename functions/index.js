@@ -1,7 +1,7 @@
 const {onCall,HttpsError}=require("firebase-functions/v2/https");
 const {initializeApp}=require("firebase-admin/app");
 const {getDatabase}=require("firebase-admin/database");
-initializeApp();
+initializeApp({databaseURL:"https://maze-50-default-rtdb.firebaseio.com"});
 const db=getDatabase();
 const WELL={x:1700,y:1925,r:72};
 const ARENA={left:1218,right:2220,top:1588,bottom:2150,bossX:1700,bossY:1710};
@@ -82,4 +82,12 @@ exports.bossTick=onCall({region:"us-central1"},async req=>{
  });
  if(event?.type==="caught")await db.ref("rooms/"+roomId+"/players/"+event.uid).update({x:150,y:1620,caughtAt:Date.now()});
  return {ok:true,event,boss:result.snapshot.val()||null};
+});
+
+exports.resetBoss=onCall({region:"us-central1"},async req=>{
+ if(!req.auth)fail("unauthenticated","Login diperlukan.");
+ const roomId=req.data?.roomId,room=await roomAndPlayer(roomId,req.auth.uid);
+ if(room.host!==req.auth.uid)fail("permission-denied","Hanya host yang dapat mengatur ulang boss.");
+ await db.ref("rooms/"+roomId+"/game/boss").remove();
+ return {ok:true};
 });
