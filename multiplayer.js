@@ -1,13 +1,13 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, setPersistence, browserLocalPersistence, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { getDatabase, ref, set, get, update, remove, push, onValue, runTransaction, onDisconnect, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
-import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const $ = id => document.getElementById(id);
 const status = (id,msg) => { const el=$(id); if(el) el.textContent=msg; };
 const validConfig = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("ISI_") && firebaseConfig.projectId && !firebaseConfig.projectId.startsWith("ISI_") && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("ISI_");
-let auth=null,db=null,functions=null,user=null,roomId=null,roomUnsub=null,roomData=null,posTimer=null,lastSent=0,authReady=Promise.resolve(),bossTickTimer=null;
+let auth=null,db=null,user=null,roomId=null,roomUnsub=null,roomData=null,posTimer=null,lastSent=0,authReady=Promise.resolve(),bossTickTimer=null;
+const processingBossAttacks=new Set();
 let lastStartedAt=0;
 window.INCPUZZLE_REMOTE_PLAYERS=[];
 window.INCPUZZLE_LOCAL_NAME="Pemain";
@@ -34,7 +34,7 @@ if(!validConfig){
 }else{
  try{
   const app=getApps().length?getApps()[0]:initializeApp(firebaseConfig);
-  auth=getAuth(app);db=getDatabase(app);functions=getFunctions(app);
+  auth=getAuth(app);db=getDatabase(app);
   // Simpan sesi autentikasi secara lokal agar tetap aktif setelah halaman dibuka ulang.
   authReady=setPersistence(auth,browserLocalPersistence);
   onAuthStateChanged(auth,async u=>{
@@ -100,16 +100,211 @@ $("profileResetPassword").onclick=async()=>{
 $("mpLogout").onclick=async()=>{try{if(roomId)await leaveRoom();if(auth){await authReady;await signOut(auth);}}catch(e){showError("authStatus",e)}};
 window.INCPUZZLE_LOCAL_UID=()=>user?.uid||'';
 window.INCPUZZLE_TEAM_SYNC=async snapshot=>{try{if(!db||!roomId||!user||!snapshot)return;await update(ref(db,"rooms/"+roomId+"/game/teamState"),{...snapshot,updatedBy:user.uid,updatedAt:Date.now()})}catch(e){}};
-const callBossStart=()=>httpsCallable(functions,"startBoss")({roomId});
-const callBossReset=()=>httpsCallable(functions,"resetBoss")({roomId});
-const callBossAttack=payload=>httpsCallable(functions,"bossAttack")({roomId,...payload});
-const callBossTick=()=>httpsCallable(functions,"bossTick")({roomId});
-window.INCPUZZLE_BOSS_START=async()=>{if(!functions||!roomId||!user||roomData?.host!==user.uid)return;try{await callBossStart()}catch(e){console.warn("Boss start:",e.message);setTimeout(()=>window.INCPUZZLE_BOSS_START_READY?.(),1200)}};
-window.INCPUZZLE_BOSS_ATTACK=async(kind,x,y,dir)=>{if(!functions||!roomId||!user)throw new Error("Multiplayer belum siap");return callBossAttack({kind,x,y,dir,attackId:user.uid+"_"+Date.now()+"_"+Math.random().toString(36).slice(2)})};
-window.INCPUZZLE_BOSS_TICK=async()=>{if(!functions||!roomId||!user||roomData?.host!==user.uid)return;try{await callBossTick()}catch(e){console.warn("Boss tick:",e.message)}};
+const BOSS_ARENA={left:1218,right:2220,top:1588,bottom:2150,bossX:1700,bossY:1710};
+const BOSS_WELL={x:1700,y:1925,r:72};
+const bossPath=()=>ref(db,"rooms/"+roomId+"/game/boss");
+
+window.INCPUZZLE_BOSS_START=async()=>{
+  if(!db||!roomId||!user||roomData?.host!==user.uid)return;
+  try{
+    const path=bossPath();
+    await runTransaction(path,current=>{
+      if(current?.active)return current;
+      return {
+        active:true,hp:200,maxHp:200,targetUid:null,targetName:null,
+        targetAt:0,round:0,defeated:false,roundOver:false,
+        winner:null,roundOverAt:0,startedAt:Date.now(),
+        lastTickAt:0,attackCooldowns:{},recentAttackIds:{}
+      };
+    });
+  }catch(e){
+    console.warn("Boss start:",e.message);
+    setTimeout(()=>window.INCPUZZLE_BOSS_START_READY?.(),1200);
+  }
+};
+
+function waitBossResult(uid,attackId,timeout=6500){
+  return new Promise((resolve,reject)=>{
+    const resultRef=ref(db,"rooms/"+roomId+"/players/"+uid+"/attackResult");
+    let done=false,unsub=()=>{};
+    const finish=(err,value)=>{
+      if(done)return;
+      done=true;
+      clearTimeout(timer);
+      unsub();
+      if(err)reject(err);else resolve(value);
+    };
+    const timer=setTimeout(()=>finish(new Error("Host belum mengirim hasil serangan. Coba lagi.")),timeout);
+    unsub=onValue(resultRef,snap=>{
+      const result=snap.val();
+      if(result?.id===attackId)finish(null,{data:result});
+    },error=>finish(error));
+  });
+}
+
+window.INCPUZZLE_BOSS_ATTACK=async(kind,x,y,dir)=>{
+  if(!db||!roomId||!user)throw new Error("Multiplayer belum siap");
+  if(kind!=="slash"&&kind!=="skill")throw new Error("Jenis serangan tidak dikenal.");
+  const attackId=user.uid+"_"+Date.now()+"_"+Math.random().toString(36).slice(2);
+  const resultPromise=waitBossResult(user.uid,attackId);
+  try{
+    await set(ref(db,"rooms/"+roomId+"/players/"+user.uid+"/attackRequest"),{
+      id:attackId,kind,at:Date.now()
+    });
+  }catch(e){
+    throw new Error("Permintaan serangan gagal dikirim: "+e.message);
+  }
+  return resultPromise;
+};
+
+async function processBossAttackRequests(id,players,boss){
+  if(!user||roomData?.host!==user.uid||!boss?.active||boss?.defeated||boss?.roundOver)return;
+  for(const [uid,p] of Object.entries(players||{})){
+    const request=p?.attackRequest;
+    if(!request?.id||!["slash","skill"].includes(request.kind))continue;
+    if(p?.attackResult?.id===request.id)continue;
+    const key=id+"_"+uid+"_"+request.id;
+    if(processingBossAttacks.has(key))continue;
+    processingBossAttacks.add(key);
+    try{
+      let accepted=false,reason="Serangan ditolak.",hp=boss.hp;
+      const now=Date.now();
+      const x=Number(p.x),y=Number(p.y);
+      const kind=request.kind;
+      const range=kind==="slash"?210:490;
+      const cooldown=kind==="slash"?550:2400;
+      const distance=Math.hypot(x-BOSS_ARENA.bossX,y-BOSS_ARENA.bossY);
+
+      if(p.active===false||p.bossEliminated===true)reason="Pemain tidak aktif.";
+      else if(!Number.isFinite(x)||!Number.isFinite(y))reason="Posisi pemain tidak valid.";
+      else if(x<BOSS_ARENA.left||x>BOSS_ARENA.right||y<BOSS_ARENA.top||y>BOSS_ARENA.bottom)reason="Di luar arena boss.";
+      else if(distance>range)reason="Terlalu jauh dari boss.";
+      else{
+        const attackRef=ref(db,"rooms/"+id+"/game/boss");
+        let decision="Serangan ditolak.";
+        const tx=await runTransaction(attackRef,current=>{
+          if(!current?.active||current.defeated||current.roundOver){decision="Boss tidak sedang bertarung.";return;}
+          const recent={...(current.recentAttackIds||{})};
+          if(recent[request.id]){decision="Serangan sudah diproses.";return current;}
+          const cooldowns={...(current.attackCooldowns||{})};
+          const cooldownKey=uid+"_"+kind;
+          if(now-(cooldowns[cooldownKey]||0)<cooldown){decision="Serangan masih cooldown.";return current;}
+          const nextHp=Math.max(0,Number(current.hp||0)-10);
+          recent[request.id]=now;
+          const recentKeys=Object.keys(recent);
+          while(recentKeys.length>40)delete recent[recentKeys.shift()];
+          cooldowns[cooldownKey]=now;
+          accepted=true;
+          decision="Serangan berhasil.";
+          return {
+            ...current,hp:nextHp,attackCooldowns:cooldowns,
+            recentAttackIds:recent,
+            ...(nextHp<=0?{
+              defeated:true,roundOver:true,winner:"players",
+              roundOverAt:now,targetUid:null,targetName:null,targetAt:0
+            }:{})
+          };
+        });
+        const finalBoss=tx.snapshot.val();
+        hp=finalBoss?.hp??boss.hp;
+        reason=decision;
+        if(!tx.committed&&accepted){accepted=false;reason="Serangan gagal disimpan.";}
+      }
+
+      await set(ref(db,"rooms/"+id+"/players/"+uid+"/attackResult"),{
+        id:request.id,accepted,reason,hp,damage:accepted?10:0,at:Date.now()
+      });
+    }catch(e){
+      console.warn("Pemrosesan serangan boss:",e.message);
+    }finally{
+      processingBossAttacks.delete(key);
+    }
+  }
+}
+
+window.INCPUZZLE_BOSS_TICK=async()=>{
+  if(!db||!roomId||!user||roomData?.host!==user.uid)return;
+  try{
+    const id=roomId;
+    const roomSnap=await get(ref(db,"rooms/"+id));
+    if(!roomSnap.exists()||roomSnap.child("host").val()!==user.uid)return;
+    const room=roomSnap.val();
+    if(room?.game?.mode!=="teammate")return;
+    const players=room.players||{};
+    const boss=room.game?.boss;
+    if(!boss?.active)return;
+    const now=Date.now();
+
+    if(boss.roundOver&&boss.winner==="boss"&&now-(boss.roundOverAt||now)>=4000){
+      const updates={};
+      for(const uid of Object.keys(players)){
+        updates["rooms/"+id+"/players/"+uid+"/x"]=1250;
+        updates["rooms/"+id+"/players/"+uid+"/y"]=1850;
+        updates["rooms/"+id+"/players/"+uid+"/bossEliminated"]=false;
+        updates["rooms/"+id+"/players/"+uid+"/caughtAt"]=null;
+      }
+      updates["rooms/"+id+"/game/boss"]={
+        active:true,hp:200,maxHp:200,targetUid:null,targetName:null,
+        targetAt:0,round:0,defeated:false,roundOver:false,
+        winner:null,roundOverAt:0,startedAt:boss.startedAt||now,
+        lastTickAt:now,attackCooldowns:{},recentAttackIds:{}
+      };
+      await update(ref(db),updates);
+      return;
+    }
+
+    if(boss.defeated||boss.roundOver)return;
+
+    const activePlayers=Object.entries(players).filter(([uid,p])=>
+      p&&p.active!==false&&p.bossEliminated!==true&&
+      Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y))
+    );
+
+    if(!boss.targetUid){
+      if(!activePlayers.length)return;
+      const [uid,target]=activePlayers[Math.floor(Math.random()*activePlayers.length)];
+      await update(bossPath(),{
+        targetUid:uid,targetName:target.name||"Pemain",
+        targetAt:now+10000,round:(boss.round||0)+1,lastTickAt:now
+      });
+      return;
+    }
+
+    if(now<(boss.targetAt||0))return;
+
+    const target=players[boss.targetUid];
+    const hidden=!!target&&Math.hypot(
+      Number(target.x)-BOSS_WELL.x,
+      Number(target.y)-BOSS_WELL.y
+    )<=BOSS_WELL.r;
+
+    if(target&&!hidden&&target.bossEliminated!==true){
+      await update(ref(db,"rooms/"+id+"/players/"+boss.targetUid),{
+        x:150,y:1100,bossEliminated:true,caughtAt:now
+      });
+    }
+
+    const fresh=await get(ref(db,"rooms/"+id+"/players"));
+    const latest=fresh.val()||{};
+    const remaining=Object.values(latest).filter(p=>
+      p&&p.active!==false&&p.bossEliminated!==true
+    ).length;
+
+    const nextBoss={
+      targetUid:null,targetName:null,targetAt:0,lastTickAt:now,
+      lastOutcome:hidden?"escaped":"caught",
+      ...(remaining===0?{
+        roundOver:true,winner:"boss",roundOverAt:now
+      }:{})
+    };
+    await update(bossPath(),nextBoss);
+  }catch(e){
+    console.warn("Boss tick:",e.message);
+  }
+};
 function makeOrder(){const a=Array.from({length:10},(_,i)=>i+1);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function makeId(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<6;i++)s+=chars[Math.floor(Math.random()*chars.length)];return s}
-function playerRecord(){return {uid:user.uid,name:displayName(),x:150,y:1620,room:1,active:false,joinedAt:Date.now()}}
+function playerRecord(){return {uid:user.uid,name:displayName(),x:150,y:1620,room:1,active:false,bossEliminated:false,caughtAt:null,joinedAt:Date.now()}}
 function listenRoom(id){
  if(roomUnsub)roomUnsub();
  roomId=id;$("activeRoom").textContent=id;$("mpRoomId").value=id;
@@ -135,16 +330,19 @@ function listenRoom(id){
    }
    if(game.mode)$("mpGameMode").value=game.mode;
    if(game.teamState&&game.teamState.updatedBy!==user?.uid)window.INCPUZZLE_APPLY_TEAM_STATE?.(game.teamState);
-   if(game.boss)window.INCPUZZLE_APPLY_BOSS_STATE?.(game.boss);
+   const myPlayer=players[user?.uid];
+if(myPlayer)window.INCPUZZLE_APPLY_BOSS_PLAYER_STATE?.(myPlayer);
+if(game.boss)window.INCPUZZLE_APPLY_BOSS_STATE?.(game.boss);
+    if(roomData?.host===user?.uid&&game.boss)processBossAttackRequests(id,players,game.boss);
 
  });
  const playerRef=ref(db,"rooms/"+id+"/players/"+user.uid);
  if(bossTickTimer)clearInterval(bossTickTimer);
- bossTickTimer=setInterval(()=>{if(roomId===id&&roomData?.host===user?.uid&&roomData?.game?.mode==="teammate"&&roomData?.game?.boss?.active&&!roomData?.game?.boss?.defeated)window.INCPUZZLE_BOSS_TICK?.()},1000);
+ bossTickTimer=setInterval(()=>{if(roomId===id&&roomData?.host===user?.uid&&roomData?.game?.mode==="teammate"&&roomData?.game?.boss?.active)window.INCPUZZLE_BOSS_TICK?.()},1000);
  onDisconnect(playerRef).remove().catch(()=>{});
  if(posTimer)clearInterval(posTimer);
  posTimer=setInterval(async()=>{
-  const p=window.INCPUZZLE_GET_LOCAL_PLAYER?.();if(!p||!roomId||!user)return;
+  const p=window.INCPUZZLE_GET_LOCAL_PLAYER?.();if(!p||!roomId||!user||roomData?.players?.[user.uid]?.bossEliminated===true)return;
   const now=Date.now();if(now-lastSent<140)return;lastSent=now;
   try{await update(ref(db,"rooms/"+roomId+"/players/"+user.uid),{x:Math.round(p.x),y:Math.round(p.y),room:p.room,active:p.active,name:displayName()})}catch(e){}
  },180);
@@ -175,6 +373,7 @@ async function leaveRoom(){
  const id=roomId;roomId=null;
  if(roomUnsub){roomUnsub();roomUnsub=null}
  if(posTimer){clearInterval(posTimer);posTimer=null}
+ if(bossTickTimer){clearInterval(bossTickTimer);bossTickTimer=null}
  const roomRef=ref(db,"rooms/"+id);
  const ids=Object.keys(roomData?.players||{}).filter(uid=>uid!==user.uid);
  if(roomData?.host===user.uid){
@@ -189,8 +388,8 @@ $("mpPlay").onclick=async()=>{
   if(!roomId||!user||!roomData)return;
   if(roomData.host!==user.uid)throw new Error("Hanya host yang bisa memulai permainan dan memilih mode.");
   const selected=$("mpGameMode").value;const mode=selected==="hardcore"?"hardcore":selected==="teammate"?"teammate":"normal";const memberCount=Object.keys(roomData.players||{}).length;if(mode==="teammate"&&memberCount<2)throw new Error("Teammate Maze membutuhkan minimal 2 pemain di room.");
-  if(mode==="teammate")await callBossReset();
-  await Promise.all([update(ref(db,"rooms/"+roomId+"/game/mode"),mode),update(ref(db,"rooms/"+roomId+"/game/teamPlayers"),memberCount),set(ref(db,"rooms/"+roomId+"/game/teamState"),null),update(ref(db,"rooms/"+roomId+"/game/startedAt"),Date.now())]);
+  if(mode==="teammate")await remove(ref(db,"rooms/"+roomId+"/game/boss"));
+  await Promise.all([set(ref(db,"rooms/"+roomId+"/game/mode"),mode),set(ref(db,"rooms/"+roomId+"/game/teamPlayers"),memberCount),set(ref(db,"rooms/"+roomId+"/game/teamState"),null),set(ref(db,"rooms/"+roomId+"/game/startedAt"),Date.now())]);
  }catch(e){showError("roomStatus",e,"Gagal memulai permainan")}
 };
 async function sendChat(){
