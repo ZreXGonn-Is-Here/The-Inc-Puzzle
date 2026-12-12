@@ -120,7 +120,7 @@ function start(fresh=true,shared=null,requestedMode=null){
  ['menuScreen','pauseScreen','finishScreen'].forEach(id=>$(id).style.display='none');$('hud').style.display='flex';$('objective').style.display='block';$('controls').style.display='flex';state='play';load();$('timeText').textContent=fmt(time);last=performance.now();
 }
 function load(){
- biome=gameMode==='hardcore'?idx:order[idx]-1;walls=[];decor=[];items=[];switches=[];particles=[];seqAt=0;giantActive=false;giantTime=0;giantNext=42;giant=null;hardcoreHidden=false;if(giantAudio){giantAudio.pause();giantAudio.currentTime=0}let pal=gameMode==='hardcore'?(idx===0?['PADANG PASIR • PIRAMIDA','#b68a4f','#e6c27b']:['PADANG PASIR • MAKAM KUNO','#9b7546','#d7b16d']):activePalette;activePalette=pal;
+ biome=gameMode==='hardcore'?idx:order[idx]-1;walls=[];decor=[];items=[];switches=[];particles=[];seqAt=0;giantActive=false;giantTime=0;giantNext=42;giant=null;hardcoreHidden=false;if(giantAudio){giantAudio.pause();giantAudio.currentTime=0}let pal=gameMode==='hardcore'?(idx===0?['PADANG PASIR • PIRAMIDA','#b68a4f','#e6c27b']:['PADANG PASIR • MAKAM KUNO','#9b7546','#d7b16d']):B[biome];activePalette=pal;
  player={x:150,y:WH-180,size:28,dir:'down',speed:190,inv:2};exit={x:WW-180,y:WH-180,w:72,h:90,open:false};
  obstacle(0,0,WW,40,'wall');obstacle(0,WH-40,WW,40,'wall');obstacle(0,0,40,WH,'wall');obstacle(WW-40,0,40,WH,'wall');
  if(gameMode==='hardcore'){
