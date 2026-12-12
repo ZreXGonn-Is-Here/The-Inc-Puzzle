@@ -101,6 +101,7 @@ $("mpLogout").onclick=async()=>{try{if(roomId)await leaveRoom();if(auth){await a
 window.INCPUZZLE_LOCAL_UID=()=>user?.uid||'';
 window.INCPUZZLE_TEAM_SYNC=async snapshot=>{try{if(!db||!roomId||!user||!snapshot)return;await update(ref(db,"rooms/"+roomId+"/game/teamState"),{...snapshot,updatedBy:user.uid,updatedAt:Date.now()})}catch(e){}};
 const callBossStart=()=>httpsCallable(functions,"startBoss")({roomId});
+const callBossReset=()=>httpsCallable(functions,"resetBoss")({roomId});
 const callBossAttack=payload=>httpsCallable(functions,"bossAttack")({roomId,...payload});
 const callBossTick=()=>httpsCallable(functions,"bossTick")({roomId});
 window.INCPUZZLE_BOSS_START=async()=>{if(!functions||!roomId||!user||roomData?.host!==user.uid)return;try{await callBossStart()}catch(e){console.warn("Boss start:",e.message);setTimeout(()=>window.INCPUZZLE_BOSS_START_READY?.(),1200)}};
@@ -188,6 +189,7 @@ $("mpPlay").onclick=async()=>{
   if(!roomId||!user||!roomData)return;
   if(roomData.host!==user.uid)throw new Error("Hanya host yang bisa memulai permainan dan memilih mode.");
   const selected=$("mpGameMode").value;const mode=selected==="hardcore"?"hardcore":selected==="teammate"?"teammate":"normal";const memberCount=Object.keys(roomData.players||{}).length;if(mode==="teammate"&&memberCount<2)throw new Error("Teammate Maze membutuhkan minimal 2 pemain di room.");
+  if(mode==="teammate")await callBossReset();
   await Promise.all([update(ref(db,"rooms/"+roomId+"/game/mode"),mode),update(ref(db,"rooms/"+roomId+"/game/teamPlayers"),memberCount),update(ref(db,"rooms/"+roomId+"/game/teamState"),null),update(ref(db,"rooms/"+roomId+"/game/startedAt"),Date.now())]);
  }catch(e){showError("roomStatus",e,"Gagal memulai permainan")}
 };
