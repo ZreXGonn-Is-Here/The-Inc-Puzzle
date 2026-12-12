@@ -21,7 +21,7 @@ exports.startBoss=onCall({region:"us-central1"},async req=>{
  if(!ts?.plates?.every(Boolean)||!ts?.torches?.every(Boolean))fail("failed-precondition","Selesaikan empat tombol dan empat obor dahulu.");
  const path=db.ref("rooms/"+req.data.roomId+"/game/boss");
  const result=await path.transaction(old=>{
-  if(old?.active||old?.defeated)return;
+  if(old?.active&&(old.startedAt||0)>=(room.game?.startedAt||0))return;
   return {active:true,hp:200,maxHp:200,targetUid:null,targetName:null,targetAt:0,round:0,defeated:false,startedAt:Date.now(),lastTickAt:0,attackCooldowns:{},recentAttackIds:{}};
  });
  if(!result.committed)fail("already-exists","Boss sudah aktif.");
