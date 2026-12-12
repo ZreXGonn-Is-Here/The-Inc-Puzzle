@@ -99,13 +99,13 @@ const B=[
 ['HUTAN BERKABUT','#263b32','#9dc9a0'],['DESA TERLANTAR','#403a32','#d0a978'],['DANAU MATI','#243c43','#83c7c4'],['PEMAKAMAN TUA','#343442','#b6a8d7'],['HUTAN MERAH','#482c31','#e29b83'],['TAMBANG BAWAH TANAH','#393832','#d4bd83'],['RERUNTUHAN KUNO','#3b3b32','#d2c28a'],['RAWA HITAM','#263a35','#9bc5a2'],['PEGUNUNGAN BEKU','#293c4b','#9fd8e8'],['DIMENSI TERLARANG','#30283e','#c2a0ed']
 ];
 const duration={Mudah:1200,Normal:900,Sulit:600,Insane:420,Hell:300};
-let state='menu',diff='Normal',gameMode='normal',activePalette=null,time=900,order=[],idx=0,biome=0,player,camera={x:0,y:0},walls=[],decor=[],items=[],switches=[],guards=[],exit,sequence=[],seqAt=0,move={},keys={},last=0,scareCd=0,scareTimer=0,toastT=0,sound=true,audio=null,particles=[],musicAudio=null,stepAudio=null,screamAudio=null,giantAudio=null,jumpscareAudio=null,stepsPlaying=false,avatarColor='#2878d0',zombieScreamCd=0,giantActive=false,giantTime=0,giantNext=42,giant=null,hardcoreHidden=false;
+let state='menu',diff='Normal',gameMode='normal',activePalette=null,time=900,order=[],idx=0,biome=0,player,camera={x:0,y:0},walls=[],decor=[],items=[],switches=[],guards=[],exit,sequence=[],seqAt=0,move={},keys={},last=0,scareCd=0,scareTimer=0,toastT=0,sound=true,audio=null,particles=[],musicAudio=null,stepAudio=null,screamAudio=null,giantAudio=null,jumpscareAudio=null,tensionAudio=null,stepsPlaying=false,avatarColor='#2878d0',zombieScreamCd=0,giantActive=false,giantTime=0,giantNext=42,giant=null,hardcoreHidden=false;
 function rand(n){let x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
 function fmt(seconds){seconds=Math.max(0,Math.ceil(seconds));return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')}
 function say(t){$('toast').textContent=t;$('toast').classList.add('show');toastT=2.5}
 function beep(f=330,d=.1){if(!sound)return;try{audio??=new(window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),a=audio.createGain();o.type='sine';o.frequency.value=f;a.gain.setValueAtTime(.04,audio.currentTime);a.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(a);a.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 function makeAudio(file,loop=false,volume=.6){const a=new Audio('./assets/audio/'+file);a.loop=loop;a.volume=volume;a.preload='auto';return a}
-function initAudio(){if(musicAudio)return;musicAudio=makeAudio('backsound.mp3',true,.34);stepAudio=makeAudio('langkah-kaki.mp3',true,.48);screamAudio=makeAudio('teriakan-penjaga.mp3',false,.9);giantAudio=makeAudio('teriakan-raksasa.mp3',true,.82);jumpscareAudio=makeAudio('jumpscare.mp3',false,1)}
+function initAudio(){if(musicAudio)return;musicAudio=makeAudio('backsound.mp3',true,.34);stepAudio=makeAudio('langkah-kaki.mp3',true,.48);screamAudio=makeAudio('teriakan-penjaga.mp3',false,.9);giantAudio=makeAudio('teriakan-raksasa.mp3',true,.82);jumpscareAudio=makeAudio('jumpscare.mp3',false,1);tensionAudio=makeAudio('musik-tegang.mp3',true,.62)}
 function startMusic(){if(!sound)return;initAudio();if(musicAudio.paused)musicAudio.play().catch(()=>{})}
 function syncFootsteps(movingNow){if(!sound||state!=='play'||!movingNow){if(stepAudio&&!stepAudio.paused){stepAudio.pause();stepAudio.currentTime=0}stepsPlaying=false;return}initAudio();if(stepAudio.paused){stepAudio.play().catch(()=>{});stepsPlaying=true}}
 function playZombieScream(distance){if(!sound||zombieScreamCd>0)return;initAudio();screamAudio.pause();screamAudio.currentTime=0;screamAudio.volume=clamp(.18+(1-distance/340)*.72,.18,.9);screamAudio.play().catch(()=>{});zombieScreamCd=8}
@@ -159,7 +159,7 @@ function interact(){
 function update(dt){
  if(state!=='play')return;time-=dt;if(time<=0){finish(false);return}$('timeText').textContent=fmt(time);if(scareCd>0)scareCd-=dt;if(zombieScreamCd>0)zombieScreamCd-=dt;if(player.inv>0)player.inv-=dt;
  if(gameMode==='hardcore'){
-  if(!giantActive){giantNext-=dt;if(giantNext<=0){giantActive=true;giantTime=60;giant.visible=true;giant.x=player.x+520;giant.y=player.y-360;if(giantAudio&&sound){giantAudio.currentTime=0;giantAudio.play().catch(()=>{})}say('MONSTER RAKSASA MUNCUL! CARI PIRAMIDA!')}}
+  if(!giantActive){giantNext-=dt;if(giantNext<=0){giantActive=true;giantTime=15;giant.visible=true;giant.x=WW-100;giant.y=WH-100;if(giantAudio&&sound){giantAudio.currentTime=0;giantAudio.play().catch(()=>{})}say('MONSTER RAKSASA MUNCUL! CARI PIRAMIDA!')}}
   else{giantTime-=dt;if(giantTime<=0){giantActive=false;giant.visible=false;giantNext=75+Math.random()*35;if(giantAudio){giantAudio.pause();giantAudio.currentTime=0}}}
   const inside=decor.some(p=>p.type==='pyramid'&&player.x>p.x+24&&player.x<p.x+p.w-24&&player.y>p.y+24&&player.y<p.y+p.h-18);hardcoreHidden=inside;
   $('hardcoreAlert').classList.toggle('active',giantActive);$('hardcoreCountdown').textContent=String(Math.max(0,Math.ceil(giantTime)));
