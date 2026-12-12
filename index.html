@@ -182,7 +182,31 @@ let x=(move.right||keys.KeyD||keys.ArrowRight?1:0)-(move.left||keys.KeyA||keys.A
  player.moving=!!(x||y);if(player.moving)walkClock+=dt*(sprinting?15:10);syncFootsteps(player.moving);
  let moveSpeed=player.speed*(sprinting?1.7:1);let nx=clamp(player.x+x*moveSpeed*dt,55,WW-55),ny=clamp(player.y+y*moveSpeed*dt,55,WH-55);if(!collision(nx,player.y,12))player.x=nx;if(!collision(player.x,ny,12))player.y=ny;
  let stone=items.find(o=>o.type==='stone'&&o.held);if(stone){stone.x=player.x+24;stone.y=player.y+10}
- if(gameMode==='hardcore'&&giantActive&&giant&&giant.visible){let gx=giant.x,gy=giant.y;const d=D(player,giant);if(giantWander>0){giantWander=Math.max(0,giantWander-dt);giantWanderTurn-=dt;if(giantWanderTurn<=0){giantWanderDir=Math.random()*Math.PI*2;giantWanderTurn=.65+Math.random()*.7}gx+=Math.cos(giantWanderDir)*giant.speed*.48*dt;gy+=Math.sin(giantWanderDir)*giant.speed*.48*dt;}else if(!hardcoreHidden){const a=Math.atan2(player.y-giant.y,player.x-giant.x);gx+=Math.cos(a)*giant.speed*dt;gy+=Math.sin(a)*giant.speed*dt;}gx=clamp(gx,65,WW-65);gy=clamp(gy,65,WH-65);giant.dir=Math.abs(gx-giant.x)>Math.abs(gy-giant.y)?(gx>giant.x?'right':'left'):(gy>giant.y?'down':'up');giant.x=gx;giant.y=gy;if(giantWander<=0&&d<giant.size+22&&player.inv<=0&&!hardcoreHidden){scare('Monster raksasa menangkapmu!');giantWander=4;giantWanderTurn=0;}}
+  if(gameMode==='hardcore'&&giantActive&&giant&&giant.visible){
+    const gx0=giant.x,gy0=giant.y,d=D(player,giant);
+    const wandering=giantWander>0;
+    let gx=gx0,gy=gy0;
+    if(wandering){
+      giantWander=Math.max(0,giantWander-dt);
+      giantWanderTurn-=dt;
+      if(giantWanderTurn<=0){giantWanderDir=Math.random()*Math.PI*2;giantWanderTurn=.45+Math.random()*.75;}
+      const roamSpeed=giant.speed*.62;
+      gx+=Math.cos(giantWanderDir)*roamSpeed*dt;
+      gy+=Math.sin(giantWanderDir)*roamSpeed*dt;
+      if(gx<=70||gx>=WW-70||gy<=70||gy>=WH-70){giantWanderDir+=Math.PI*(.65+Math.random()*.7);giantWanderTurn=.5;}
+    }else if(!hardcoreHidden){
+      const a=Math.atan2(player.y-gy0,player.x-gx0);
+      gx+=Math.cos(a)*giant.speed*dt;gy+=Math.sin(a)*giant.speed*dt;
+    }
+    gx=clamp(gx,65,WW-65);gy=clamp(gy,65,WH-65);
+    giant.dir=Math.abs(gx-gx0)>Math.abs(gy-gy0)?(gx>gx0?'right':'left'):(gy>gy0?'down':'up');
+    giant.x=gx;giant.y=gy;
+    if(!wandering&&d<giant.size+22&&player.inv<=0&&!hardcoreHidden){
+      giantWander=4;giantWanderTurn=0;
+      giantWanderDir=Math.atan2(giant.y-player.y,giant.x-player.x)+((Math.random()-.5)*1.8);
+      scare('Monster raksasa menangkapmu!');
+    }
+  }
  if(player.inv<=0&&!hardcoreHidden){for(const q of guards){let d=D(player,q),a=Math.atan2(player.y-q.y,player.x-q.x),sp=q.speed*(d<430?1.3:.55),gx=q.x+Math.cos(a)*sp*dt,gy=q.y+Math.sin(a)*sp*dt;q.dir=Math.abs(gx-q.x)>Math.abs(gy-q.y)?(gx>q.x?'right':'left'):(gy>q.y?'down':'up');if(!collision(gx,gy,q.zombie?13:q.size*.8)){q.x=gx;q.y=gy}if(q.zombie&&d<340)playZombieScream(d);if(d<(q.zombie?27:q.size+17)){scare(q.zombie?'Zombie menangkapmu.':'Penjaga '+q.kind.toLowerCase()+' menangkapmu.');break}}}
  camera.x=clamp(player.x-W/2,0,WW-W);camera.y=clamp(player.y-H/2,0,WH-H);
  if(exit.open&&D(player,{x:exit.x+36,y:exit.y+45})<55){idx++;if(idx>=10)finish(true);else{load();say('Memasuki biome baru.')}}if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('show')}
