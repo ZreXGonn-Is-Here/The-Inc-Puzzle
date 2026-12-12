@@ -103,7 +103,7 @@ window.INCPUZZLE_TEAM_SYNC=async snapshot=>{try{if(!db||!roomId||!user||!snapsho
 const callBossStart=()=>httpsCallable(functions,"startBoss")({roomId});
 const callBossAttack=payload=>httpsCallable(functions,"bossAttack")({roomId,...payload});
 const callBossTick=()=>httpsCallable(functions,"bossTick")({roomId});
-window.INCPUZZLE_BOSS_START=async()=>{if(!functions||!roomId||!user||roomData?.host!==user.uid)return;try{await callBossStart()}catch(e){if(!String(e.message).includes("already"))console.warn("Boss start:",e.message)}};
+window.INCPUZZLE_BOSS_START=async()=>{if(!functions||!roomId||!user||roomData?.host!==user.uid)return;try{await callBossStart()}catch(e){console.warn("Boss start:",e.message);setTimeout(()=>window.INCPUZZLE_BOSS_START_READY?.(),1200)}};
 window.INCPUZZLE_BOSS_ATTACK=async(kind,x,y,dir)=>{if(!functions||!roomId||!user)throw new Error("Multiplayer belum siap");return callBossAttack({kind,x,y,dir,attackId:user.uid+"_"+Date.now()+"_"+Math.random().toString(36).slice(2)})};
 window.INCPUZZLE_BOSS_TICK=async()=>{if(!functions||!roomId||!user||roomData?.host!==user.uid)return;try{await callBossTick()}catch(e){console.warn("Boss tick:",e.message)}};
 function makeOrder(){const a=Array.from({length:10},(_,i)=>i+1);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
