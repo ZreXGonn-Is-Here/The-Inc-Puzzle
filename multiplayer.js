@@ -122,7 +122,7 @@ function listenRoom(id){
    if(game.startedAt&&game.startedAt!==lastStartedAt){
     lastStartedAt=game.startedAt;
     $("multiScreen").style.display="none";
-    window.INCPUZZLE_START_MULTIPLAYER?.(game.roomOrder,game.mode||"normal",Object.keys(roomData.players||{}).length);
+    window.INCPUZZLE_START_MULTIPLAYER?.(game.roomOrder,game.mode||"normal",Object.keys(roomData.players||{}).length,Object.keys(roomData.players||{}).sort().indexOf(user?.uid));
    }
    if(game.mode)$("mpGameMode").value=game.mode;
    if(game.teamState&&game.teamState.updatedBy!==user?.uid)window.INCPUZZLE_APPLY_TEAM_STATE?.(game.teamState);
