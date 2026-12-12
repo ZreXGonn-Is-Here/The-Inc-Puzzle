@@ -7,6 +7,7 @@ const $ = id => document.getElementById(id);
 const status = (id,msg) => { const el=$(id); if(el) el.textContent=msg; };
 const validConfig = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("ISI_") && firebaseConfig.projectId && !firebaseConfig.projectId.startsWith("ISI_") && firebaseConfig.databaseURL && !firebaseConfig.databaseURL.includes("ISI_");
 let auth=null,db=null,user=null,roomId=null,roomUnsub=null,roomData=null,posTimer=null,lastSent=0,authReady=Promise.resolve();
+let lastStartedAt=0;
 window.INCPUZZLE_REMOTE_PLAYERS=[];
 window.INCPUZZLE_LOCAL_NAME="Pemain";
 const nameInput=$("mpName");
@@ -116,6 +117,14 @@ function listenRoom(id){
   Object.values(chat).slice(-35).forEach(m=>{const line=document.createElement("div");line.className="chat-line";const who=document.createElement("strong");who.textContent=(m.name||"Pemain")+": ";line.append(who,document.createTextNode(m.text||""));$("chatLog").append(line)});
   $("chatLog").scrollTop=$("chatLog").scrollHeight;
   status("chatStatus","Chat ruang aktif.");
+   const game=roomData.game||{};
+   if(game.startedAt&&game.startedAt!==lastStartedAt){
+    lastStartedAt=game.startedAt;
+    $("multiScreen").style.display="none";
+    window.INCPUZZLE_START_MULTIPLAYER?.(game.roomOrder,game.mode||"normal");
+   }
+   if(game.mode)$("mpGameMode").value=game.mode;
+
  });
  const playerRef=ref(db,"rooms/"+id+"/players/"+user.uid);
  onDisconnect(playerRef).remove().catch(()=>{});
@@ -130,7 +139,7 @@ $("mpCreate").onclick=async()=>{
  try{
   requireAuth();if(roomId)await leaveRoom();
   let id=makeId(),path=ref(db,"rooms/"+id);
-  const result=await runTransaction(path,current=>current===null?{host:user.uid,createdAt:Date.now(),players:{[user.uid]:playerRecord()},chat:{},game:{roomOrder:makeOrder()}}:undefined);
+  const result=await runTransaction(path,current=>current===null?{host:user.uid,createdAt:Date.now(),players:{[user.uid]:playerRecord()},chat:{},game:{roomOrder:makeOrder(),mode:"normal",startedAt:0}}:undefined);
   if(!result.committed)throw new Error("Room ID bentrok. Coba buat lagi.");
   listenRoom(id);status("roomStatus","Ruang berhasil dibuat. Bagikan Room ID ke temanmu.");
  }catch(e){showError("roomStatus",e)}
@@ -161,10 +170,13 @@ async function leaveRoom(){
  window.INCPUZZLE_REMOTE_PLAYERS=[];$("activeRoom").textContent="—";$("playerCount").textContent="0/8";$("playerList").replaceChildren();$("chatLog").replaceChildren();$("mpPlay").disabled=true;status("roomStatus","Kamu keluar dari ruang.");
 }
 $("mpLeave").onclick=()=>leaveRoom().catch(e=>showError("roomStatus",e));
-$("mpPlay").onclick=()=>{
- if(!roomId||!user)return;
- $("multiScreen").style.display="none";
- window.INCPUZZLE_START_MULTIPLAYER?.(roomData?.game?.roomOrder);
+$("mpPlay").onclick=async()=>{
+ try{
+  if(!roomId||!user||!roomData)return;
+  if(roomData.host!==user.uid)throw new Error("Hanya host yang bisa memulai permainan dan memilih mode.");
+  const mode=$("mpGameMode").value==="hardcore"?"hardcore":"normal";
+  await update(ref(db,"rooms/"+roomId+"/game"),{mode,startedAt:Date.now()});
+ }catch(e){showError("roomStatus",e,"Gagal memulai permainan")}
 };
 async function sendChat(){
  const input=$("chatInput"),button=$("chatSend"),message=input.value.trim();
