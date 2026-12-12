@@ -73,12 +73,13 @@ exports.bossTick=onCall({region:"us-central1"},async req=>{
    const target=room.players?.[old.targetUid];
    const hidden=!!target&&Math.hypot((target.x||0)-WELL.x,(target.y||0)-WELL.y)<=WELL.r;
    if(!hidden&&target){
-    await db.ref("rooms/"+roomId+"/players/"+old.targetUid).update({x:150,y:1620,caughtAt:now});
     event={type:"caught",uid:old.targetUid,name:old.targetName};
+    next.lastCaughtUid=old.targetUid;next.lastCaughtAt=now;
    }else event={type:"escaped",uid:old.targetUid,name:old.targetName};
    next.targetUid=null;next.targetName=null;next.targetAt=0;next.lastOutcome=hidden?"hidden":"caught";next.lastOutcomeAt=now;
   }
   return next;
  });
+ if(event?.type==="caught")await db.ref("rooms/"+roomId+"/players/"+event.uid).update({x:150,y:1620,caughtAt:Date.now()});
  return {ok:true,event,boss:result.snapshot.val()||null};
 });
