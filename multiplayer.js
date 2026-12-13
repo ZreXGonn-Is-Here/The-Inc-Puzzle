@@ -389,7 +389,13 @@ $("mpPlay").onclick=async()=>{
   if(roomData.host!==user.uid)throw new Error("Hanya host yang bisa memulai permainan dan memilih mode.");
   const selected=$("mpGameMode").value;const mode=selected==="hardcore"?"hardcore":selected==="teammate"?"teammate":"normal";const memberCount=Object.keys(roomData.players||{}).length;if(mode==="teammate"&&memberCount<2)throw new Error("Teammate Maze membutuhkan minimal 2 pemain di room.");
   if(mode==="teammate")await remove(ref(db,"rooms/"+roomId+"/game/boss"));
-  await Promise.all([set(ref(db,"rooms/"+roomId+"/game/mode"),mode),set(ref(db,"rooms/"+roomId+"/game/teamPlayers"),memberCount),set(ref(db,"rooms/"+roomId+"/game/teamState"),null),set(ref(db,"rooms/"+roomId+"/game/startedAt"),Date.now())]);
+  const roomPath="rooms/"+roomId+"/game/";
+  await update(ref(db),{
+   [roomPath+"mode"]:mode,
+   [roomPath+"teamPlayers"]:memberCount,
+   [roomPath+"teamState"]:null,
+   [roomPath+"startedAt"]:Date.now()
+  });
  }catch(e){showError("roomStatus",e,"Gagal memulai permainan")}
 };
 async function sendChat(){
