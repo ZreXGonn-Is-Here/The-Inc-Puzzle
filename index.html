@@ -118,7 +118,7 @@ function startMusic(){if(!sound)return;initAudio();if(giantActive){musicAudio.pa
 function syncFootsteps(movingNow){if(!sound||state!=='play'||!movingNow){if(stepAudio&&!stepAudio.paused){stepAudio.pause();stepAudio.currentTime=0}stepsPlaying=false;return}initAudio();if(stepAudio.paused){stepAudio.play().catch(()=>{});stepsPlaying=true}}
 function playZombieScream(distance){if(!sound||zombieScreamCd>0)return;initAudio();screamAudio.pause();screamAudio.currentTime=0;screamAudio.volume=clamp(.18+(1-distance/340)*.72,.18,.9);screamAudio.play().catch(()=>{});zombieScreamCd=8}
 function toggleAudio(){sound=!sound;$('soundBtn').textContent='♫ SUARA: '+(sound?'ON':'OFF');if(!sound){[musicAudio,stepAudio,screamAudio,giantAudio,jumpscareAudio,tensionAudio].forEach(a=>{if(a){a.pause();a.currentTime=0}});stepsPlaying=false}else startMusic()}
-function obstacle(x,y,w,h,t){walls.push({x,y,w,h,t})}
+function obstacle(x,y,w,h,t){if(t==='maze'||t==='bossWall'){if(w>=h){y-=6;h+=12}else{x-=6;w+=12}}walls.push({x,y,w,h,t})}
 function start(fresh=true,shared=null,requestedMode=null,memberCount=2,memberSlot=0){bossState=null;bossEliminated=false;bossStartRequested=false;bossSword=false;bossSwing=0;bossSkillFx=0;bossRoundSeen=0;$('bossHud').style.display='none';$('bossWarning').style.display='none';$('swordSlashBtn').style.display='none';$('swordSkillBtn').style.display='none';
  if(requestedMode)gameMode=requestedMode;teamPlayers=clamp(memberCount||2,2,8);teamSlot=clamp(memberSlot||0,0,7);
  try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
@@ -329,8 +329,21 @@ const inside=decor.some(p=>p.type==='pyramid'&&player.x>p.x+24&&player.x<p.x+p.w
 let x=(move.right||keys.KeyD||keys.ArrowRight?1:0)-(move.left||keys.KeyA||keys.ArrowLeft?1:0),y=(move.down||keys.KeyS||keys.ArrowDown?1:0)-(move.up||keys.KeyW||keys.ArrowUp?1:0),m=Math.hypot(x,y)||1;x/=m;y/=m;
  if(x||y)player.dir=Math.abs(x)>Math.abs(y)?(x>0?'right':'left'):(y>0?'down':'up');
  player.moving=!!(x||y);if(player.moving)walkClock+=dt*(sprinting?15:10);syncFootsteps(player.moving);
- let moveSpeed=player.speed*(sprinting?1.7:1);let nx=clamp(player.x+x*moveSpeed*dt,55,WW-55),ny=clamp(player.y+y*moveSpeed*dt,55,WH-55);if(gameMode==='teammate'){const boulder=items.find(o=>o.type==='teamStone'&&Math.hypot(nx-o.x,ny-o.y)<27);if(boulder){const dx=x*moveSpeed*dt,dy=y*moveSpeed*dt,bx=clamp(boulder.x+dx,390,1060),by=clamp(boulder.y+dy,320,1480);if(!collision(bx,by,23)){boulder.x=bx;boulder.y=by}}}
- if(!collision(nx,player.y,12))player.x=nx;if(!collision(player.x,ny,12))player.y=ny;
+ let moveSpeed=player.speed*(sprinting?1.7:1);let nx=clamp(player.x+x*moveSpeed*dt,55,WW-55),ny=clamp(player.y+y*moveSpeed*dt,55,WH-55);
+ if(gameMode==='teammate'){
+  const stoneRadius=24,playerRadius=12,pushGap=stoneRadius+playerRadius;
+  const pushStone=(axis,delta)=>{
+   const cx=axis==='x'?nx:player.x,cy=axis==='y'?ny:player.y;
+   const boulder=items.find(o=>o.type==='teamStone'&&Math.hypot(cx-o.x,cy-o.y)<pushGap);
+   if(!boulder)return true;
+   const bx=clamp(boulder.x+(axis==='x'?delta:0),390,1060),by=clamp(boulder.y+(axis==='y'?delta:0),320,1480);
+   if(collision(bx,by,stoneRadius)||items.some(o=>o!==boulder&&o.type==='teamStone'&&Math.hypot(bx-o.x,by-o.y)<stoneRadius*2))return false;
+   boulder.x=bx;boulder.y=by;return true;
+  };
+  const dx=nx-player.x,dy=ny-player.y;
+  if(dx&&!collision(nx,player.y,playerRadius)&&pushStone('x',dx))player.x=nx;
+  if(dy&&!collision(player.x,ny,playerRadius)&&pushStone('y',dy))player.y=ny;
+ }else{if(!collision(nx,player.y,12))player.x=nx;if(!collision(player.x,ny,12))player.y=ny;}
  if(gameMode==='teammate'){const ss=items.filter(o=>o.type==='teamStone'),pp=switches.filter(o=>o.type==='teamPlate');ss.forEach((s,i)=>{if(!pp[i]?.on&&D(s,pp[i])<43){pp[i].on=true;say('Tombol '+(i+1)+' aktif!');beep(560+i*70,.18)}});const tile=decor.find(o=>o.type==='teamTile'&&Math.hypot(player.x-o.x,player.y-o.y)<31);if(tile&&!tile.done){const p=teamPaths[tile.lane]||0;if(tile.safe&&tile.step===p){tile.done=true;teamPaths[tile.lane]++;if(teamPaths[tile.lane]===4)say('Jalur '+(tile.lane+1)+' selesai! Cari obornya.')}else if(!tile.safe){teamPaths[tile.lane]=0;decor.filter(o=>o.type==='teamTile'&&o.lane===tile.lane).forEach(t=>t.done=false);player.x=1290;player.y=390+tile.lane*330;player.inv=1.2;say('PANAH! Salah pijakan. Ulangi jalur dari awal.');beep(130,.35)}}if(teamSyncCd>0)teamSyncCd-=dt;if(teamSyncCd<=0){teamSyncCd=.28;window.INCPUZZLE_TEAM_SYNC?.(teamSnapshot())}}
  let stone=items.find(o=>o.type==='stone'&&o.held);if(stone){stone.x=player.x+24;stone.y=player.y+10}
   if(gameMode==='hardcore'&&giantActive&&giant&&giant.visible){
@@ -396,9 +409,9 @@ function draw(){
  g.restore();
  // Gelapkan dunia, buka area senter, lalu gambar karakter paling akhir agar tidak terhapus efek cahaya.
  let px=player?player.x-camera.x:W/2,py=player?player.y-camera.y:H/2;
- g.fillStyle='rgba(2,5,11,.66)';g.fillRect(0,0,W,H);
+ if(gameMode!=='teammate'){g.fillStyle='rgba(2,5,11,.66)';g.fillRect(0,0,W,H);}
  let light=g.createRadialGradient(px,py,12,px,py,310);light.addColorStop(0,'rgba(255,255,255,1)');light.addColorStop(.34,'rgba(235,239,224,.82)');light.addColorStop(.72,'rgba(150,166,157,.25)');light.addColorStop(1,'rgba(0,0,0,0)');g.globalCompositeOperation='destination-out';g.fillStyle=light;g.beginPath();g.arc(px,py,310,0,Math.PI*2);g.fill();g.globalCompositeOperation='source-over';
- let vign=g.createRadialGradient(px,py,90,px,py,470);vign.addColorStop(0,'rgba(0,0,0,0)');vign.addColorStop(1,'rgba(0,0,0,.48)');g.fillStyle=vign;g.fillRect(0,0,W,H);
+ if(gameMode!=='teammate'){let vign=g.createRadialGradient(px,py,90,px,py,470);vign.addColorStop(0,'rgba(0,0,0,0)');vign.addColorStop(1,'rgba(0,0,0,.48)');g.fillStyle=vign;g.fillRect(0,0,W,H);}
  if(player&&!hardcoreHidden)drawPlayer(px,py);
  if(gameMode==='hardcore'&&giantActive){g.fillStyle='rgba(170,0,0,.20)';g.fillRect(0,0,W,H)}
  g.fillStyle='#ffffffaa';g.font='bold 11px sans-serif';g.fillText(activePalette[0],18,H-18);
