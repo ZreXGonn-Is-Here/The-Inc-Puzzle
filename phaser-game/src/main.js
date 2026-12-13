@@ -1,5 +1,24 @@
 import Phaser from 'phaser';
 
+const bootStatus = document.getElementById('boot-status');
+function setBootStatus(message, failed = false) {
+  if (!bootStatus) return;
+  bootStatus.textContent = message;
+  bootStatus.style.color = failed ? '#ffd0d0' : '#d9fff0';
+  bootStatus.style.borderColor = failed ? '#d66' : '#668078';
+  bootStatus.style.background = failed ? '#351919' : '#14231f';
+}
+
+window.addEventListener('error', (event) => {
+  setBootStatus('ERROR JAVASCRIPT: ' + (event.message || 'Kesalahan tidak diketahui'), true);
+});
+window.addEventListener('unhandledrejection', (event) => {
+  const reason = event.reason;
+  setBootStatus('ERROR PROMISE: ' + (reason?.message || String(reason)), true);
+});
+
+setBootStatus('PHASER TERIMPORT — sedang membuat game...');
+
 const WORLD = { width: 1600, height: 1000 };
 const COLORS = {
   floor: 0x263b35,
@@ -16,6 +35,7 @@ class MazeScene extends Phaser.Scene {
   }
 
   create() {
+    setBootStatus('PHASER AKTIF — scene berhasil dibuat.');
     this.physics.world.setBounds(0, 0, WORLD.width, WORLD.height);
     this.add.rectangle(WORLD.width / 2, WORLD.height / 2, WORLD.width, WORLD.height, COLORS.floor);
 
@@ -24,8 +44,6 @@ class MazeScene extends Phaser.Scene {
     this.addWall(800, 980, 1600, 40);
     this.addWall(20, 500, 40, 1000);
     this.addWall(1580, 500, 40, 1000);
-
-    // Dinding contoh. Celah sengaja disisakan sebagai lorong.
     this.addWall(430, 250, 36, 360);
     this.addWall(430, 770, 36, 300);
     this.addWall(760, 180, 36, 260);
@@ -53,17 +71,12 @@ class MazeScene extends Phaser.Scene {
     this.wasd = this.input.keyboard.addKeys('W,A,S,D');
 
     this.add.text(20, 18, 'MAZE 50  •  PHASER TEST', {
-      fontFamily: 'Arial',
-      fontSize: '20px',
-      color: COLORS.text,
-      backgroundColor: '#00000088',
-      padding: { x: 10, y: 7 }
+      fontFamily: 'Arial', fontSize: '20px', color: COLORS.text,
+      backgroundColor: '#00000088', padding: { x: 10, y: 7 }
     }).setScrollFactor(0).setDepth(100);
 
     this.add.text(20, 58, 'Gerak: WASD / tombol panah  •  Dorong batu dengan menyentuhnya', {
-      fontFamily: 'Arial',
-      fontSize: '13px',
-      color: '#dce8e3'
+      fontFamily: 'Arial', fontSize: '13px', color: '#dce8e3'
     }).setScrollFactor(0).setDepth(100);
 
     this.cameras.main.setBounds(0, 0, WORLD.width, WORLD.height);
@@ -92,7 +105,6 @@ class MazeScene extends Phaser.Scene {
   pushStone(player, stone) {
     const velocity = player.body.velocity;
     if (Math.abs(velocity.x) + Math.abs(velocity.y) < 5) return;
-
     const pushX = Math.abs(velocity.x) >= Math.abs(velocity.y) ? velocity.x : 0;
     const pushY = Math.abs(velocity.y) > Math.abs(velocity.x) ? velocity.y : 0;
     stone.body.setVelocity(pushX * 1.15, pushY * 1.15);
@@ -106,7 +118,6 @@ class MazeScene extends Phaser.Scene {
       this.add.text(x, y, label, {
         fontFamily: 'Arial', fontSize: '24px', color: '#ffffff'
       }).setOrigin(0.5).setScrollFactor(0).setDepth(111);
-
       const start = () => { this.moveDirection.x = dx; this.moveDirection.y = dy; };
       const stop = () => {
         if (this.moveDirection.x === dx && this.moveDirection.y === dy) {
@@ -125,9 +136,6 @@ class MazeScene extends Phaser.Scene {
     makeButton(x, y + 58, '▼', 0, 1);
     makeButton(x - 58, y, '◀', -1, 0);
     makeButton(x + 58, y, '▶', 1, 0);
-    this.scale.on('resize', () => {
-      // Kontrol sentuh akan dibuat ulang pada tahap UI responsif berikutnya.
-    });
   }
 
   update() {
@@ -135,32 +143,32 @@ class MazeScene extends Phaser.Scene {
     const right = this.cursors.right.isDown || this.wasd.D.isDown || this.moveDirection.x > 0;
     const up = this.cursors.up.isDown || this.wasd.W.isDown || this.moveDirection.y < 0;
     const down = this.cursors.down.isDown || this.wasd.S.isDown || this.moveDirection.y > 0;
-
     let x = (right ? 1 : 0) - (left ? 1 : 0);
     let y = (down ? 1 : 0) - (up ? 1 : 0);
     const length = Math.hypot(x, y) || 1;
     x /= length;
     y /= length;
-
     this.player.body.setVelocity(x * 190, y * 190);
   }
 }
 
-const config = {
-  type: Phaser.AUTO,
-  parent: 'game',
-  backgroundColor: '#101820',
-  physics: {
-    default: 'arcade',
-    arcade: { debug: false }
-  },
-  scale: {
-    mode: Phaser.Scale.RESIZE,
-    autoCenter: Phaser.Scale.CENTER_BOTH,
-    width: 960,
-    height: 540
-  },
-  scene: [MazeScene]
-};
-
-new Phaser.Game(config);
+try {
+  new Phaser.Game({
+    type: Phaser.CANVAS,
+    parent: 'game',
+    backgroundColor: '#101820',
+    physics: {
+      default: 'arcade',
+      arcade: { debug: false }
+    },
+    scale: {
+      mode: Phaser.Scale.RESIZE,
+      autoCenter: Phaser.Scale.CENTER_BOTH,
+      width: 960,
+      height: 540
+    },
+    scene: [MazeScene]
+  });
+} catch (error) {
+  setBootStatus('GAGAL MEMBUAT GAME: ' + (error?.stack || error?.message || String(error)), true);
+}
